@@ -12,6 +12,7 @@
   - [Continuous Integration](#continuous-integration)
     - [Azure Devops Pipelines](#azure-devops-pipelines)
     - [Bitbucket Pipelines](#bitbucket-pipelines)
+    - [Buddy.Works](#buddyworks)
     - [CircleCI](#circleci)
     - [Drone CI](#drone-ci)
     - [GitHub Actions](#github-actions)
@@ -106,6 +107,24 @@ pipelines:
         # image: ghcr.io/hadolint/hadolint:latest-debian
         script:
           - hadolint Dockerfile
+```
+
+### Buddy.Works
+
+Create a `buddy.yml` configuration file:
+
+```yaml
+- pipeline: lint-dockerfile
+  events:
+  - type: PUSH
+    refs:
+    - refs/heads/main
+  actions:
+  - action: Lint Dockerfile
+    type: BUILD
+    docker_image_name: hadolint/hadolint
+    docker_image_tag: latest-debian
+    commands: hadolint Dockerfile
 ```
 
 ### CircleCI
