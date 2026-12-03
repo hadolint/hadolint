@@ -164,7 +164,7 @@ library
     , parallel              >=3.2.2    && <3.3
     , prettyprinter         >=1.7.1    && <1.8
     , semver                >=0.4.0    && <0.5
-    , ShellCheck            >=0.11.0   && <0.12
+    , ShellCheck            >=0.11.0   && <0.13
     , spdx                  >=1.1      && <1.2
     , split                 >=0.2.5    && <0.3
     , text                  >=2.1.2    && <2.2
