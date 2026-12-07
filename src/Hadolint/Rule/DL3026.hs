@@ -3,7 +3,7 @@ module Hadolint.Rule.DL3026 (rule) where
 import qualified Data.Maybe as Maybe
 import qualified Data.Set as Set
 import Data.String ( IsString(..) )
-import Data.Text (Text, pack, unpack, drop, dropEnd, isSuffixOf, isPrefixOf)
+import Data.Text (Text, pack, unpack, drop, dropEnd, intercalate, isSuffixOf, isPrefixOf)
 import Hadolint.Rule
 import Language.Docker.Syntax
 
@@ -12,7 +12,15 @@ rule allowed = customRule check (emptyState Set.empty)
   where
     code = "DL3026"
     severity = DLErrorC
-    message = "Use only an allowed registry in the FROM image"
+    message =
+      "Use only an allowed registry"
+        <> allowedRegistriesSuffix
+        <> " in the FROM image"
+      where
+        allowedRegistriesSuffix
+          | Set.null allowed = ""
+          | otherwise =
+              " (" <> intercalate ", " (map unRegistry (Set.toList allowed)) <> ")"
 
     check line st (From BaseImage {image, alias}) =
       let newState = st |> modify (Set.insert alias)
