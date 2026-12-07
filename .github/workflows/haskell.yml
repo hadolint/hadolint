@@ -9,16 +9,11 @@ on:
   # Run in the merge queue too, so the combination of queued PRs is tested
   # before it lands on master. merge_group does not support path filters.
   merge_group:
+  # No path filter: this job is a required status check, so it has to report
+  # on every pull request, docs-only ones included.
   pull_request:
     branches:
       - master
-    paths:
-      - '.github/workflows/haskell.yml'
-      - 'cabal.project'
-      - 'hadolint.cabal'
-      - 'app/**'
-      - 'src/**'
-      - 'test/**'
 
 jobs:
   hadolint:
