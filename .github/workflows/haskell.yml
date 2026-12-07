@@ -1,4 +1,4 @@
-# Runs on pull requests against master, and on master branch
+# Runs on pull requests against master, in the merge queue, and on master branch
 
 name: Haskell Tests
 
@@ -6,6 +6,9 @@ on:
   push:
     branches:
       - master
+  # Run in the merge queue too, so the combination of queued PRs is tested
+  # before it lands on master. merge_group does not support path filters.
+  merge_group:
   pull_request:
     branches:
       - master
