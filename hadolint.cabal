@@ -1,6 +1,6 @@
 cabal-version:      2.0
 name:               hadolint
-version:            2.16.0
+version:            2.16.1
 synopsis:           Dockerfile Linter JavaScript API
 description:
   A smarter Dockerfile linter that helps you build best practice Docker images.
@@ -157,7 +157,7 @@ library
     , filepath              >=1.5.4    && <1.6
     , foldl                 >=1.4.18   && <1.5
     , HsYAML                >=0.2.1.6  && <0.3
-    , language-docker       >=16.0.0   && <17
+    , language-docker       >=16.0.1   && <17
     , megaparsec            >=9.0.0    && <9.8
     , mtl                   >=2.3.1    && <2.4
     , network-uri           >=2.6.4    && <2.7
