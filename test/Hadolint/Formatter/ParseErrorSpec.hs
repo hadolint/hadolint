@@ -2,7 +2,8 @@ module Hadolint.Formatter.ParseErrorSpec (spec) where
 
 import Control.Monad (forM_)
 import Data.Aeson (Value, decode, withObject, (.:))
-import Data.Aeson.Types (Parser, parseMaybe)
+import Data.Aeson.Types (parseMaybe)
+import qualified Data.Aeson.Types as Aeson
 import qualified Data.ByteString.Lazy.Char8 as BSC
 import qualified Data.Sequence as Seq
 import qualified Data.Text as Text
@@ -53,7 +54,7 @@ spec = do
               Just [entry] -> parseMaybe issuePath entry `shouldBe` expected
               _ -> expectationFailure "expected one GitLab issue"
 
-issuePath :: Value -> Parser Text.Text
+issuePath :: Value -> Aeson.Parser Text.Text
 issuePath = withObject "issue" $ \issue -> do
   loc <- issue .: "location"
   loc .: "path"
