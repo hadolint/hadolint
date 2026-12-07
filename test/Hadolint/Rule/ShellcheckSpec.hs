@@ -262,29 +262,28 @@ spec = do
               [ "FROM scratch",
                 "RUN <<EOF bash",
                 "    set -euxo pipefail",
-                "    echo 123 | cat",
+                "    [[ -n \"$HOME\" ]] && echo 123 | cat",
                 "EOF"
               ]
        in do
             assertChecks dockerFile passesShellcheck
             assertChecks dockerFile (failsWith 0 "SC3040")
+            assertChecks dockerFile (failsWith 0 "SC3010")
     it "Still checks an sh heredoc body as sh" $
       let dockerFile =
             Text.unlines
               [ "FROM scratch",
                 "RUN <<EOF sh",
-                "    set -euxo pipefail",
-                "    echo 123 | cat",
+                "    [[ -n \"$HOME\" ]] && echo 123 | cat",
                 "EOF"
               ]
-       in assertChecks dockerFile (failsWithSome "SC3040")
+       in assertChecks dockerFile (failsWithSome "SC3010")
     it "Still checks a heredoc without an interpreter as sh" $
       let dockerFile =
             Text.unlines
               [ "FROM scratch",
                 "RUN <<EOF",
-                "    set -euxo pipefail",
-                "    echo 123 | cat",
+                "    [[ -n \"$HOME\" ]] && echo 123 | cat",
                 "EOF"
               ]
-       in assertChecks dockerFile (failsWithSome "SC3040")
+       in assertChecks dockerFile (failsWithSome "SC3010")
