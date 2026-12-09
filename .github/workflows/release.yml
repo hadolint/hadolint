@@ -438,6 +438,12 @@ jobs:
       artifact-metadata: write
     steps:
 
+      - name: Check Out install script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: install.sh
+          sparse-checkout-cone-mode: false
+
       - name: Download Linux x86
         uses: actions/download-artifact@v8
         with:
