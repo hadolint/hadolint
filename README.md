@@ -111,6 +111,12 @@ install `hadolint`.
 scoop install hadolint
 ```
 
+Or install with [winget](https://learn.microsoft.com/windows/package-manager/winget/):
+
+```batch
+winget install hadolint.hadolint
+```
+
 On distributions that have `nix` installed, you can use the `hadolint`
 package to run ad-hoc shells or permanently install `hadolint` into
 your environment.
@@ -563,6 +569,7 @@ Please [create an issue][] if you have an idea for a good rule.
 | [DL3066](https://github.com/hadolint/hadolint/wiki/DL3066)   | Info             | Non-numeric user-id may not be resolvable by host system                                                                                            |
 | [DL3067](https://github.com/hadolint/hadolint/wiki/DL3067)   | Warning          | Do not copy an entire filesystem from another stage                                                                                                 |
 | [DL3068](https://github.com/hadolint/hadolint/wiki/DL3068)   | Warning          | Pin versions in `pecl`. Instead of `pecl install <package>` use `pecl install <package>-<version>`                                                  |
+| [DL3069](https://github.com/hadolint/hadolint/wiki/DL3069)   | Warning          | Pin versions in `composer`. Instead of `composer require <vendor>/<package>` use `composer require <vendor>/<package>:<version>`                    |
 | [DL4000](https://github.com/hadolint/hadolint/wiki/DL4000)   | Error            | `MAINTAINER` is deprecated.                                                                                                                         |
 | [DL4001](https://github.com/hadolint/hadolint/wiki/DL4001)   | Warning          | Either use Wget or Curl but not both.                                                                                                               |
 | [DL4003](https://github.com/hadolint/hadolint/wiki/DL4003)   | Warning          | Multiple `CMD` instructions found.                                                                                                                  |
@@ -603,6 +610,7 @@ Please [create an issue][] if you have an idea for a good rule.
 | [SC2154](https://github.com/koalaman/shellcheck/wiki/SC2154) |                  | var is referenced but not assigned.                                                                                                                 |
 | [SC2155](https://github.com/koalaman/shellcheck/wiki/SC2155) |                  | Declare and assign separately to avoid masking return values.                                                                                       |
 | [SC2164](https://github.com/koalaman/shellcheck/wiki/SC2164) |                  | Use <code>cd ... &#124;&#124; exit</code> in case `cd` fails.                                                                                       |
+| [SC2253](https://github.com/koalaman/shellcheck/wiki/SC2253) |                  | Use `-R` to recurse, or explicitly `a-r` to remove read permissions.                                                                                  |
 
 <!--lint enable maximum-line-length-->
 

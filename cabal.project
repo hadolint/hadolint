@@ -8,6 +8,7 @@ optional-packages:
   vendored/**/*.cabal
 
 
+
 if arch(wasm32)
   shared: True
 

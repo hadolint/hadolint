@@ -1,6 +1,6 @@
 cabal-version:      2.0
 name:               hadolint
-version:            2.15.1
+version:            2.16.1
 synopsis:           Dockerfile Linter JavaScript API
 description:
   A smarter Dockerfile linter that helps you build best practice Docker images.
@@ -111,6 +111,7 @@ library
     Hadolint.Rule.DL3066
     Hadolint.Rule.DL3067
     Hadolint.Rule.DL3068
+    Hadolint.Rule.DL3069
     Hadolint.Rule.DL4000
     Hadolint.Rule.DL4001
     Hadolint.Rule.DL4003
@@ -146,7 +147,7 @@ library
     , base                  >=4.20.1   && <5
     , base16-bytestring     >=1.0.2    && <1.1
     , bytestring            >=0.12.2   && <0.13
-    , Cabal                 >=3.12.1   && <3.13
+    , Cabal                 >=3.12.1   && <3.17
     , colourista            >=0.1.0    && <0.2
     , containers            >=0.7      && <0.8
     , cryptohash-sha1       >=0.11.101 && <0.12
@@ -156,7 +157,7 @@ library
     , filepath              >=1.5.4    && <1.6
     , foldl                 >=1.4.18   && <1.5
     , HsYAML                >=0.2.1.6  && <0.3
-    , language-docker       >=16.0.0   && <17
+    , language-docker       >=16.0.1   && <17
     , megaparsec            >=9.0.0    && <9.8
     , mtl                   >=2.3.1    && <2.4
     , network-uri           >=2.6.4    && <2.7
@@ -164,7 +165,7 @@ library
     , parallel              >=3.2.2    && <3.3
     , prettyprinter         >=1.7.1    && <1.8
     , semver                >=0.4.0    && <0.5
-    , ShellCheck            >=0.11.0   && <0.12
+    , ShellCheck            >=0.11.0   && <0.13
     , spdx                  >=1.1      && <1.2
     , split                 >=0.2.5    && <0.3
     , text                  >=2.1.2    && <2.2
@@ -325,6 +326,7 @@ test-suite hadolint-unit-tests
     Hadolint.Rule.DL3066Spec
     Hadolint.Rule.DL3067Spec
     Hadolint.Rule.DL3068Spec
+    Hadolint.Rule.DL3069Spec
     Hadolint.Rule.DL4000Spec
     Hadolint.Rule.DL4001Spec
     Hadolint.Rule.DL4003Spec
