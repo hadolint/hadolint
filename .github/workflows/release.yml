@@ -438,6 +438,12 @@ jobs:
       artifact-metadata: write
     steps:
 
+      - name: Check Out install script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: install.sh
+          sparse-checkout-cone-mode: false
+
       - name: Download Linux x86
         uses: actions/download-artifact@v8
         with:
@@ -500,6 +506,7 @@ jobs:
             hadolint-windows-x86_64.exe
             hadolint-wasm32-wasi.wasm
             checksums.sha256
+            install.sh
 
       - name: Generate artifact attestations
         uses: actions/attest@v4
