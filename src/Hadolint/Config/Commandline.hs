@@ -41,6 +41,7 @@ import Options.Applicative
 data CommandlineConfig =
   CommandlineConfig
     { showVersion :: Bool,
+      showRuleList :: Bool,
       configFile :: Maybe FilePath,
       dockerfiles :: [String],
       filePathInReportOption :: Maybe FilePath,
@@ -53,6 +54,7 @@ parseCommandline :: Parser CommandlineConfig
 parseCommandline =
   CommandlineConfig
     <$> parseVersion
+    <*> parseRuleList
     <*> parseConfigFile
     <*> parseFiles
     <*> parseFilePathInReportOption
@@ -60,6 +62,9 @@ parseCommandline =
     <*> parseConfiguration
   where
     parseVersion = switch (long "version" <> short 'v' <> help "Show version")
+
+    parseRuleList =
+      switch (long "list-rules" <> help "Print the list of rules and exit")
 
     parseConfigFile =
       optional

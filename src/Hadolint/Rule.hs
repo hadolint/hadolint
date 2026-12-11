@@ -84,6 +84,17 @@ instance Pretty RuleCode where
   pretty rc = pretty $ show rc
 
 
+data RuleInfo = RuleInfo
+  { ruleCode :: RuleCode,
+    ruleMessage :: Text.Text
+  }
+  deriving (Show, Eq)
+
+formatRuleInfo :: RuleInfo -> Text.Text
+formatRuleInfo RuleInfo {ruleCode, ruleMessage} =
+  unRuleCode ruleCode <> ": " <> ruleMessage
+
+
 data CheckFailure = CheckFailure
   { code :: RuleCode,
     severity :: DLSeverity,
