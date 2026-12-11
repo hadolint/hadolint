@@ -44,5 +44,6 @@ gems shell =
     removeOptions [] = []
     removeOptions (x : xs)
       | x == "--" = removeOptions xs
+      | x `elem` ["-N", "--no-document"] = removeOptions xs
       | "-" `Text.isPrefixOf` x = removeOptions (drop 1 xs)
       | otherwise = x : removeOptions xs
