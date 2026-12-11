@@ -157,7 +157,8 @@ hadolint --help
 ```text
 hadolint - Dockerfile Linter written in Haskell
 
-Usage: hadolint [-v|--version] [-c|--config FILENAME] [DOCKERFILE...]
+Usage: hadolint [-v|--version] [--list-rules] [-c|--config FILENAME]
+                [DOCKERFILE...]
                 [--file-path-in-report FILEPATHINREPORT] [--no-fail]
                 [--no-color] [-V|--verbose] [-f|--format ARG] [--error RULECODE]
                 [--warning RULECODE] [--info RULECODE] [--style RULECODE]
@@ -171,6 +172,7 @@ Usage: hadolint [-v|--version] [-c|--config FILENAME] [DOCKERFILE...]
 Available options:
   -h,--help                Show this help text
   -v,--version             Show version
+  --list-rules             Print the list of rules and exit
   -c,--config FILENAME     Path to the configuration file
   --file-path-in-report FILEPATHINREPORT
                            The file path referenced in the generated report.
