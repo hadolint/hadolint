@@ -35,6 +35,12 @@ spec = do
         ruleCatchesNot "DL3060" line
         onBuildRuleCatchesNot "DL3060" line
 
+    it "ok when yarn berry cache mount is used" $
+      let line = "RUN --mount=type=cache,target=/home/node/.yarn/berry yarn install foobar"
+      in do
+        ruleCatchesNot "DL3060" line
+        onBuildRuleCatchesNot "DL3060" line
+
     it "not ok when cache mount is in wrong location" $
       let line = "RUN --mount=type=cache,target=/var/lib/foobar yarn install foobar"
       in do
