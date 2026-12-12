@@ -1,5 +1,6 @@
 module Hadolint.Shell where
 
+import Control.Monad.State (State, execState, get, modify)
 import Control.Monad.Writer (Writer, execWriter, tell)
 import Data.Functor.Identity (runIdentity)
 import Data.List (findIndex, isInfixOf)
@@ -28,6 +29,7 @@ import ShellCheck.AST
     pattern T_Redirecting,
     pattern T_SimpleCommand,
     pattern T_SingleQuoted,
+    pattern T_Subshell,
   )
 import ShellCheck.AST qualified
 import ShellCheck.ASTLib qualified
@@ -458,6 +460,29 @@ getValueId fId flags = foldl min (maxBound :: Int) $ filter (> fId) $ map partId
 -- | Check if a command contains a program call in the Run instruction
 usingProgram :: Text.Text -> ParsedShell -> Bool
 usingProgram prog args = not $ null [cmd | cmd <- findCommandNames args, cmd == prog]
+
+usingProgramOutsideSubshell :: Text.Text -> ParsedShell -> Bool
+usingProgramOutsideSubshell prog (ParsedShell _ ast _) =
+  case prRoot ast of
+    Nothing -> False
+    Just script -> snd $ execState (ShellCheck.AST.doStackAnalysis enter exit script) (0, False)
+  where
+    enter :: Token -> State (Int, Bool) ()
+    enter token = do
+      (depth, _) <- get
+      modify (\(d, found) -> (d, found || (depth == 0 && isProgram token)))
+      case token of
+        T_Subshell _ _ -> modify (\(d, found) -> (d + 1, found))
+        _ -> return ()
+    exit :: Token -> State (Int, Bool) ()
+    exit token =
+      case token of
+        T_Subshell _ _ -> modify (\(d, found) -> (d - 1, found))
+        _ -> return ()
+    isProgram token =
+      case ShellCheck.ASTLib.getCommand token of
+        Just command -> ShellCheck.ASTLib.getCommandName command == Just (Text.unpack prog)
+        Nothing -> False
 
 isPipInstall :: Command -> Bool
 isPipInstall cmd@(Command name _ _) = isStdPipInstall || isPythonPipInstall
