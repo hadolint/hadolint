@@ -260,6 +260,7 @@ test-suite hadolint-unit-tests
     Hadolint.Formatter.SonarQubeSpec
     Hadolint.Formatter.TTYSpec
     Hadolint.PragmaSpec
+    Hadolint.ProcessSpec
     Hadolint.Rule.DL1001Spec
     Hadolint.Rule.DL3000Spec
     Hadolint.Rule.DL3001Spec

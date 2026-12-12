@@ -20,6 +20,7 @@ spec = do
     it "parse with no arguments given" $ do
       checkCommandline [] $ CommandlineConfig
                               False
+                              False
                               Nothing
                               []
                               Nothing
@@ -30,6 +31,7 @@ spec = do
       it "parse -v" $ do
         checkCommandline ["-v"] $ CommandlineConfig
                                 True
+                                False
                                 Nothing
                                 []
                                 Nothing
@@ -38,6 +40,18 @@ spec = do
 
       it "parse --version" $ do
         checkCommandline ["--version"] $ CommandlineConfig
+                                True
+                                False
+                                Nothing
+                                []
+                                Nothing
+                                []
+                                mempty
+
+    describe "parse list rules flag" $ do
+      it "parse --list-rules" $ do
+        checkCommandline ["--list-rules"] $ CommandlineConfig
+                                False
                                 True
                                 Nothing
                                 []
@@ -49,6 +63,7 @@ spec = do
       it "parse -c hadolint.yaml" $ do
         checkCommandline ["-c", "hadolint.yaml"] $ CommandlineConfig
                                 False
+                                False
                                 (Just "hadolint.yaml")
                                 []
                                 Nothing
@@ -57,6 +72,7 @@ spec = do
 
       it "parse --config hadolint.yaml" $ do
         checkCommandline ["--config", "hadolint.yaml"] $ CommandlineConfig
+                                False
                                 False
                                 (Just "hadolint.yaml")
                                 []
@@ -68,6 +84,7 @@ spec = do
       it "parse `Dockerfile`" $ do
         checkCommandline ["Dockerfile"] $ CommandlineConfig
                                 False
+                                False
                                 Nothing
                                 ["Dockerfile"]
                                 Nothing
@@ -76,6 +93,7 @@ spec = do
 
       it "parse `Dockerfile1 Dockerfile2`" $ do
         checkCommandline ["Dockerfile1", "Dockerfile2"] $ CommandlineConfig
+                                False
                                 False
                                 Nothing
                                 ["Dockerfile1", "Dockerfile2"]
@@ -87,6 +105,7 @@ spec = do
         checkCommandline
           ["--file-path-in-report", "foobar/Dockerfile"]
           ( CommandlineConfig
+              False
               False
               Nothing
               []
@@ -100,6 +119,7 @@ spec = do
           ["-o", "report.log"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -111,6 +131,7 @@ spec = do
         checkCommandline
           ["--output", "report.log"]
           ( CommandlineConfig
+              False
               False
               Nothing
               []
@@ -124,6 +145,7 @@ spec = do
           ["--output", "report.log", "-o", "other-report.log"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -135,6 +157,7 @@ spec = do
       it "parse --no-fail" $ do
         checkCommandline ["--no-fail"] $ CommandlineConfig
                                             False
+                                            False
                                             Nothing
                                             []
                                             Nothing
@@ -143,6 +166,7 @@ spec = do
 
       it "parse --no-color" $ do
         checkCommandline ["--no-color"] $ CommandlineConfig
+                                            False
                                             False
                                             Nothing
                                             []
@@ -153,6 +177,7 @@ spec = do
       it "parse -V" $ do
         checkCommandline ["-V"] $ CommandlineConfig
                                 False
+                                False
                                 Nothing
                                 []
                                 Nothing
@@ -161,6 +186,7 @@ spec = do
 
       it "parse --verbose" $ do
         checkCommandline ["--verbose"] $ CommandlineConfig
+                                False
                                 False
                                 Nothing
                                 []
@@ -172,6 +198,7 @@ spec = do
         it "parse -f json" $ do
           checkCommandline ["-f", "json"] $ CommandlineConfig
                                   False
+                                  False
                                   Nothing
                                   []
                                   Nothing
@@ -180,6 +207,7 @@ spec = do
 
         it "parse --format" $ do
           checkCommandline ["--format", "sarif"] $ CommandlineConfig
+                                  False
                                   False
                                   Nothing
                                   []
@@ -190,6 +218,7 @@ spec = do
         it "parse multiple --format" $ do
           checkCommandline ["-f", "junit", "--format", "sarif"] $ CommandlineConfig
                                   False
+                                  False
                                   Nothing
                                   []
                                   Nothing
@@ -199,6 +228,7 @@ spec = do
     describe "parse severity overrides" $ do
       it "parse --error=DL3010" $ do
         checkCommandline ["--error", "DL3010"] $ CommandlineConfig
+                                False
                                 False
                                 Nothing
                                 []
@@ -211,6 +241,7 @@ spec = do
           ["--error", "DL3010", "--error=DL3020"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -220,6 +251,7 @@ spec = do
 
       it "parse --warning=DL3010" $ do
         checkCommandline ["--warning", "DL3010"] $ CommandlineConfig
+                                False
                                 False
                                 Nothing
                                 []
@@ -232,6 +264,7 @@ spec = do
           ["--warning", "DL3010", "--warning=DL3020"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -241,6 +274,7 @@ spec = do
 
       it "parse --info=DL3010" $ do
         checkCommandline ["--info", "DL3010"] $ CommandlineConfig
+                                False
                                 False
                                 Nothing
                                 []
@@ -253,6 +287,7 @@ spec = do
           ["--info", "DL3010", "--info=DL3020"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -262,6 +297,7 @@ spec = do
 
       it "parse --style=DL3010" $ do
         checkCommandline ["--style", "DL3010"] $ CommandlineConfig
+                                False
                                 False
                                 Nothing
                                 []
@@ -274,6 +310,7 @@ spec = do
           ["--style", "DL3010", "--style=DL3020"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -283,6 +320,7 @@ spec = do
 
       it "parse --ignore=DL3010" $ do
         checkCommandline ["--ignore", "DL3010"] $ CommandlineConfig
+                                False
                                 False
                                 Nothing
                                 []
@@ -294,6 +332,7 @@ spec = do
         checkCommandline
           ["--ignore", "DL3010", "--ignore=DL3020"]
           ( CommandlineConfig
+              False
               False
               Nothing
               []
@@ -307,6 +346,7 @@ spec = do
         checkCommandline
           ["--trusted-registry", "foobar.com"]
           ( CommandlineConfig
+              False
               False
               Nothing
               []
@@ -324,6 +364,7 @@ spec = do
           ]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -340,6 +381,7 @@ spec = do
           ["--require-label", "foo:email"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -351,6 +393,7 @@ spec = do
         checkCommandline
           ["--require-label", "foo:email", "--require-label", "bar:text"]
           ( CommandlineConfig
+              False
               False
               Nothing
               []
@@ -368,6 +411,7 @@ spec = do
           ["--strict-labels"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -381,6 +425,7 @@ spec = do
           ["--disable-ignore-pragma"]
           ( CommandlineConfig
               False
+              False
               Nothing
               []
               Nothing
@@ -392,6 +437,7 @@ spec = do
       it "parse -t warning" $ do
         checkCommandline ["-t", "warning"] $ CommandlineConfig
                                 False
+                                False
                                 Nothing
                                 []
                                 Nothing
@@ -401,6 +447,7 @@ spec = do
 
       it "parse --failure-threshold style" $ do
         checkCommandline ["--failure-threshold", "style"] $ CommandlineConfig
+                                False
                                 False
                                 Nothing
                                 []

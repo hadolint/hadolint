@@ -7,6 +7,7 @@ import Hadolint.Config
 import Prettyprinter
 import qualified Data.List.NonEmpty as NonEmpty
 import qualified Data.Sequence as Seq
+import qualified Data.Text.IO as TextIO
 import qualified Hadolint
 import qualified Hadolint.Rule as Rule
 import Options.Applicative
@@ -55,6 +56,8 @@ runLint cmd conf = do
 execute :: CommandlineConfig -> Configuration -> IO ()
 execute CommandlineConfig {showVersion = True} _ =
   putStrLn Hadolint.getVersion >> exitSuccess
+execute CommandlineConfig {showRuleList = True} _ =
+  TextIO.putStr Hadolint.formatRuleList >> exitSuccess
 execute CommandlineConfig {dockerfiles = []} _ =
   putStrLn "Please provide a Dockerfile" >> exitFailure
 execute cmd config = runLint cmd config

@@ -7,6 +7,7 @@ module Hadolint
     module Hadolint.Process,
 
     CheckFailure (..),
+    RuleInfo (..),
     DLSeverity (..),
     LabelSchema,
     LabelName,
@@ -21,6 +22,7 @@ import Hadolint.Meta
 import Hadolint.Process
 import Hadolint.Rule
   ( CheckFailure (..),
+    RuleInfo (..),
     DLSeverity (..),
     LabelName,
     LabelSchema,
