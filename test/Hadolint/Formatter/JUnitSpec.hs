@@ -8,10 +8,11 @@ import Hadolint
     getShortVersion,
   )
 import Test.Hspec
-import qualified Data.Map as Map
+import qualified Data.ByteString as B
 import qualified Data.Text as Text
+import qualified Data.Text.Encoding as Text
 import qualified Data.Time as Time
-import qualified Text.XML as XML
+import qualified Text.XML.Fast as XML
 
 
 spec :: SpecWith ()
@@ -24,38 +25,29 @@ spec = do
 
   let ?noColor = True
 
+  let testsuites suites =
+        element
+          "testsuites"
+          [ ("id", runID),
+            ("name", runName),
+            ("time", "0.001")
+          ]
+          [ node $
+              element
+                "testsuite"
+                [ ("id", "hadolint"),
+                  ("name", providerName),
+                  ("time", "0.001"),
+                  ("failures", Text.pack $ show $ length suites),
+                  ("errors", "0")
+                ]
+                suites
+          ]
+
   describe "Formatter: JUnit" $ do
     it "print empty results" $ do
       let checkFails = []
-          expectation =
-            XML.Document
-              { documentPrologue = XML.Prologue [] Nothing [],
-                documentRoot =
-                  XML.Element
-                    { elementName = "testsuites",
-                      elementAttributes =
-                        Map.fromList
-                          [ ("id", runID),
-                            ("name", runName),
-                            ("time", "0.001")
-                          ],
-                      elementNodes =
-                        [ XML.NodeElement XML.Element
-                            { elementName = "testsuite",
-                              elementAttributes =
-                                Map.fromList
-                                  [ ("id", "hadolint"),
-                                    ("name", providerName),
-                                    ("time", "0.001"),
-                                    ("failures", "0"),
-                                    ("errors", "0")
-                                  ],
-                              elementNodes = []
-                            }
-                        ]
-                    },
-                documentEpilogue = []
-              }
+          expectation = testsuites []
       assertFormatterXML JUnit checkFails expectation
 
     it "print one failed rule" $ do
@@ -68,63 +60,9 @@ spec = do
                 }
             ]
           expectation =
-            XML.Document
-              { documentPrologue = XML.Prologue [] Nothing [],
-                documentRoot =
-                  XML.Element
-                    { elementName = "testsuites",
-                      elementAttributes =
-                        Map.fromList
-                          [ ("id", runID),
-                            ("name", runName),
-                            ("time", "0.001")
-                          ],
-                      elementNodes =
-                        [ XML.NodeElement XML.Element
-                            { elementName = "testsuite",
-                              elementAttributes =
-                                Map.fromList
-                                  [ ("id", "hadolint"),
-                                    ("name", providerName),
-                                    ("time", "0.001"),
-                                    ("failures", "1"),
-                                    ("errors", "0")
-                                  ],
-                              elementNodes =
-                                [ XML.NodeElement XML.Element
-                                    { elementName = "testcase",
-                                      elementAttributes =
-                                        Map.fromList
-                                          [ ("id", "hadolint.rule.DL2001"),
-                                            ("time", "0.001")
-                                          ],
-                                      elementNodes =
-                                        [ XML.NodeElement XML.Element
-                                            { elementName = "failure",
-                                              elementAttributes =
-                                                Map.fromList
-                                                  [ ("type", "warning"),
-                                                    ("message", "test"),
-                                                    ("id", "DL2001")
-                                                  ],
-                                              elementNodes =
-                                                [ XML.NodeContent $
-                                                    Text.unlines
-                                                      [ "File: <string>",
-                                                        "Line: 1",
-                                                        "Category: Hadolint - Dockerfile Static Analysis",
-                                                        "warning: test"
-                                                      ]
-                                                ]
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    },
-                documentEpilogue = []
-              }
+            testsuites
+              [ testcase "DL2001" "warning" "test" 1
+              ]
       assertFormatterXML JUnit checkFails expectation
 
     it "print multiple failed rules" $ do
@@ -143,89 +81,41 @@ spec = do
                 }
             ]
           expectation =
-            XML.Document
-              { documentPrologue = XML.Prologue [] Nothing [],
-                documentRoot =
-                  XML.Element
-                    { elementName = "testsuites",
-                      elementAttributes =
-                        Map.fromList
-                          [ ("id", runID),
-                            ("name", runName),
-                            ("time", "0.001")
-                          ],
-                      elementNodes =
-                        [ XML.NodeElement XML.Element
-                            { elementName = "testsuite",
-                              elementAttributes =
-                                Map.fromList
-                                  [ ("id", "hadolint"),
-                                    ("name", "Hadolint " <> Text.pack getShortVersion),
-                                    ("time", "0.001"),
-                                    ("failures", "2"),
-                                    ("errors", "0")
-                                  ],
-                              elementNodes =
-                                [ XML.NodeElement XML.Element
-                                    { elementName = "testcase",
-                                      elementAttributes =
-                                        Map.fromList
-                                          [ ("id", "hadolint.rule.DL2001"),
-                                            ("time", "0.001")
-                                          ],
-                                      elementNodes =
-                                        [ XML.NodeElement XML.Element
-                                            { elementName = "failure",
-                                              elementAttributes =
-                                                Map.fromList
-                                                  [ ("type", "warning"),
-                                                    ("message", "test"),
-                                                    ("id", "DL2001")
-                                                  ],
-                                              elementNodes =
-                                                [ XML.NodeContent $
-                                                    Text.unlines
-                                                      [ "File: <string>",
-                                                        "Line: 1",
-                                                        "Category: Hadolint - Dockerfile Static Analysis",
-                                                        "warning: test"
-                                                      ]
-                                                ]
-                                            }
-                                        ]
-                                    },
-                                  XML.NodeElement XML.Element
-                                    { elementName = "testcase",
-                                      elementAttributes =
-                                        Map.fromList
-                                          [ ("id", "hadolint.rule.DL2003"),
-                                            ("time", "0.001")
-                                          ],
-                                      elementNodes =
-                                        [ XML.NodeElement XML.Element
-                                            { elementName = "failure",
-                                              elementAttributes =
-                                                Map.fromList
-                                                  [ ("type", "info"),
-                                                    ("message", "test 2"),
-                                                    ("id", "DL2003")
-                                                  ],
-                                              elementNodes =
-                                                [ XML.NodeContent $
-                                                    Text.unlines
-                                                      [ "File: <string>",
-                                                        "Line: 3",
-                                                        "Category: Hadolint - Dockerfile Static Analysis",
-                                                        "info: test 2"
-                                                      ]
-                                                ]
-                                            }
-                                        ]
-                                    }
-                                ]
-                            }
-                        ]
-                    },
-                documentEpilogue = []
-              }
+            testsuites
+              [ testcase "DL2001" "warning" "test" 1,
+                testcase "DL2003" "info" "test 2" 3
+              ]
       assertFormatterXML JUnit checkFails expectation
+
+testcase :: Text.Text -> Text.Text -> Text.Text -> Int -> XML.Node
+testcase code severity message line =
+  node $
+    element
+      "testcase"
+      [ ("id", "hadolint.rule." <> code),
+        ("time", "0.001")
+      ]
+      [ node $
+          element
+            "failure"
+            [ ("type", severity),
+              ("message", message),
+              ("id", code)
+            ]
+            [ XML.NodeText $
+                Text.encodeUtf8 $
+                  Text.unlines
+                    [ "File: <string>",
+                      "Line: " <> Text.pack (show line),
+                      "Category: Hadolint - Dockerfile Static Analysis",
+                      severity <> ": " <> message
+                    ]
+            ]
+      ]
+
+element :: B.ByteString -> [(B.ByteString, Text.Text)] -> [XML.Node] -> XML.Element
+element name attrs =
+  XML.Element name [XML.Attribute k (Text.encodeUtf8 v) | (k, v) <- attrs]
+
+node :: XML.Element -> XML.Node
+node = XML.NodeElement

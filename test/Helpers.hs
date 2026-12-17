@@ -16,8 +16,9 @@ import qualified Control.Foldl as Foldl
 import qualified Data.List.NonEmpty as NonEmpty
 import qualified Data.Sequence as Seq
 import qualified Data.Text as Text
+import qualified Data.Text.Encoding as Text
 import qualified Hadolint.Process
-import qualified Text.XML as XML
+import qualified Text.XML.Fast as XML
 
 
 assertChecks ::
@@ -164,14 +165,15 @@ assertFormatterXML
   :: (HasCallStack, ?noColor :: Bool) =>
   OutputFormat ->
   [CheckFailure] ->
-  XML.Document ->
+  XML.Element ->
   Assertion
 assertFormatterXML format failures expectation = do
   let results =
         NonEmpty.fromList [ Result "<string>" mempty (Seq.fromList failures) ]
   (cap, _) <- capture
                 (write [] [format] ?noColor (Just "<string>") results)
-  XML.parseLBS_ XML.def (BSC.pack cap) `shouldBe` expectation
+  fmap XML.docRoot (XML.parse (Text.encodeUtf8 (Text.pack cap)))
+    `shouldBe` Right expectation
 
 -- | Assert that listing the same format twice writes the report exactly once.
 -- A format can be declared in both the config file and the command line,
