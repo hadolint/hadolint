@@ -6,7 +6,7 @@ import qualified Data.Map.Strict as EnvMap
 import qualified Data.Sequence as Seq
 import qualified Data.Text as Text
 import Hadolint.Rule
-import Language.Docker.Syntax (Instruction (..), Linenumber, Pairs)
+import Language.Docker.Syntax (BaseImage (..), Image (..), ImageAlias (..), Instruction (..), Linenumber, Pairs)
 
 type StageLine = Linenumber
 
@@ -15,7 +15,13 @@ type UserLine = Linenumber
 type Env = EnvMap.Map Text.Text Text.Text
 
 data Acc
-  = Acc StageLine (Map.IntMap UserLine) Env
+  = Acc
+      { stageLine :: StageLine,
+        users :: Map.IntMap UserLine,
+        stageEnv :: Env,
+        stageAlias :: Maybe ImageAlias,
+        stageEnvs :: EnvMap.Map Text.Text Env
+      }
   | Empty
   deriving (Show)
 
@@ -26,7 +32,7 @@ rule = veryCustomRule check (emptyState Empty) markFailures
     severity = DLWarningC
     message = "Last USER should not be root"
 
-    check line st (From _) = st |> modify (rememberStage line)
+    check line st (From from) = st |> modify (rememberStage line from)
     check line st (User user)
       | isRoot (expandVars (envOf (state st)) (dropQuotes user)) =
           st |> modify (rememberLine line)
@@ -40,35 +46,41 @@ rule = veryCustomRule check (emptyState Empty) markFailures
         || user == "root"
         || user == "0"
 
-    markFailures (State fails (Acc _ users _)) =
+    markFailures (State fails Acc {users}) =
       Map.foldl' (Seq.|>) fails (fmap makeFail users)
     markFailures st = failures st
     makeFail line = CheckFailure {..}
 {-# INLINEABLE rule #-}
 
-rememberStage :: StageLine -> Acc -> Acc
-rememberStage from (Acc _ users _) = Acc from users EnvMap.empty
-rememberStage from Empty = Acc from Map.empty EnvMap.empty
+rememberStage :: StageLine -> BaseImage -> Acc -> Acc
+rememberStage line BaseImage {alias} Empty = Acc line Map.empty EnvMap.empty alias EnvMap.empty
+rememberStage line BaseImage {image = Image {registryName, imageName}, tag, digest, alias} Acc {..} =
+  Acc line users inherited alias saved
+  where
+    saved = case stageAlias of
+      Just (ImageAlias name) -> EnvMap.insert (Text.toLower name) stageEnv stageEnvs
+      Nothing -> stageEnvs
+    inherited = case (registryName, tag, digest) of
+      (Nothing, Nothing, Nothing) -> EnvMap.findWithDefault EnvMap.empty imageName saved
+      _ -> EnvMap.empty
 
 forgetStage :: Acc -> Acc
-forgetStage (Acc from users env) = Acc from (users |> Map.delete from) env
+forgetStage acc@Acc {stageLine, users} = acc {users = Map.delete stageLine users}
 forgetStage Empty = Empty
 
 rememberLine :: StageLine -> Acc -> Acc
-rememberLine line (Acc from users env) =
-  Acc from (users |> Map.insert from line) env
+rememberLine line acc@Acc {stageLine, users} = acc {users = Map.insert stageLine line users}
 rememberLine _ Empty = Empty
 
 registerEnvs :: Pairs -> Acc -> Acc
 registerEnvs _ Empty = Empty
-registerEnvs pairs (Acc from users env) =
-  Acc from users (foldl' insertOne env pairs)
+registerEnvs pairs acc@Acc {stageEnv} = acc {stageEnv = foldl' insertOne stageEnv pairs}
   where
     insertOne m (key, value) =
       EnvMap.insert key (expandVars m (dropQuotes value)) m
 
 envOf :: Acc -> Env
-envOf (Acc _ _ env) = env
+envOf Acc {stageEnv} = stageEnv
 envOf Empty = EnvMap.empty
 
 -- | Replace `$name` and `${name}` from the stage's ENV instructions.
