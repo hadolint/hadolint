@@ -20,6 +20,7 @@ rule = simpleRule code severity message check
 {-# INLINEABLE rule #-}
 
 isWindowsAbsolute :: Text.Text -> Bool
-isWindowsAbsolute path
-  | Char.isLetter (Text.index path 0) && (':' == Text.index path 1) = True
-  | otherwise = False
+isWindowsAbsolute path =
+  case Text.unpack (Text.take 2 path) of
+    [drive, ':'] -> Char.isLetter drive
+    _ -> False

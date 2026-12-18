@@ -19,6 +19,9 @@ spec = do
     it "workdir relative double quotes" $ ruleCatches "DL3000" "WORKDIR \"relative/dir\""
     it "workdir absolute double quotes" $ ruleCatchesNot "DL3000" "WORKDIR \"/usr/local\""
     it "workdir variable double quotes" $ ruleCatchesNot "DL3000" "WORKDIR \"${dir}\""
+    it "workdir relative single character" $ ruleCatches "DL3000" "WORKDIR a"
+    it "workdir relative single character quoted" $ ruleCatches "DL3000" "WORKDIR \"a\""
+    it "workdir empty quotes" $ ruleCatches "DL3000" "WORKDIR \"\""
     --
     it "workdir absolute windows" $ ruleCatchesNot "DL3000" "WORKDIR \'C:\\\'"
     it "workdir absolute windows quotes" $ ruleCatchesNot "DL3000" "WORKDIR \"C:\\\""
