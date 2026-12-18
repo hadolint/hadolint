@@ -43,7 +43,7 @@ spec = do
       case parseText "RUNNN" of
         Right _ -> expectationFailure "expected a Dockerfile parse error"
         Left err -> do
-          let results = [Result "input.Dockerfile" (Seq.singleton err) Seq.empty]
+          let results = [Result "input.Dockerfile" (Seq.singleton err) Seq.empty] :: [Result Text.Text DockerfileError]
           forM_ [Nothing, Just "src/Dockerfile"] $ \override -> do
             let expected = Just (maybe "<string>" Text.pack override)
             (cc, _) <- capture (write [] [CodeclimateJson] False override results)
