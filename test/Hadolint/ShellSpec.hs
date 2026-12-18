@@ -6,7 +6,7 @@ import Test.Hspec
 
 
 spec :: SpecWith ()
-spec =
+spec = do
   describe "Shell unit tests" $ do
   --
     it "getFlagArgs" $ do
@@ -101,3 +101,14 @@ spec =
       -- under the image shell, so neither counts.
       shell "sh\n    set -euxo pipefail\n    echo 123 | cat" `shouldBe` False
       shell "set -euxo pipefail\necho 123 | cat" `shouldBe` False
+
+  describe "Shell helper functions unit tests" $ do
+    it "hasPipeline" $ do
+      hasPipeline "foobar" `shouldBe` False
+      hasPipeline "foo|bar" `shouldBe` True
+      hasPipeline "foo || bar" `shouldBe` False
+      hasPipeline "foo \'|\' bar" `shouldBe` False
+      hasPipeline "foo \"|\" bar" `shouldBe` False
+      hasPipeline "foobar # foo|bar" `shouldBe` False
+      hasPipeline "\'foobar\\\\\'" `shouldBe` False
+      hasPipeline "\"foobar\\\\\"" `shouldBe` False

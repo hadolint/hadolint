@@ -236,27 +236,27 @@ enablesPipefail line =
           Just (Text.drop 1 (Text.dropWhile (/= 'o') f))
       | otherwise = Nothing
 
+
+data Quote = None | Single | Double
 -- | Whether a line contains a pipeline operator: a @|@ outside quotes that
 -- is not part of @||@. A @#@ outside quotes starts a comment, so a @|@
 -- after one does not count.
 hasPipeline :: Text.Text -> Bool
-hasPipeline line = scan 'n' True (Text.unpack line)
+hasPipeline line = scan None True (Text.unpack line)
   where
-    -- quote state ('n' none, 's' single, 'd' double) and whether the
-    -- previous character was a word boundary (line start or blank).
+    -- quote state and whether the previous character was a word boundary (line start or blank).
+    scan :: Quote -> Bool -> String -> Bool
     scan _ _ [] = False
-    scan 's' _ ('\'' : cs) = scan 'n' False cs
-    scan 's' _ (_ : cs) = scan 's' False cs
-    scan 'd' _ ('"' : cs) = scan 'n' False cs
-    scan 'd' _ ('\\' : _ : cs) = scan 'd' False cs
-    scan 'd' _ (_ : cs) = scan 'd' False cs
-    scan 'n' _ ('\'' : cs) = scan 's' False cs
-    scan 'n' _ ('"' : cs) = scan 'd' False cs
-    scan 'n' _ ('\\' : _ : cs) = scan 'n' False cs
-    scan 'n' True ('#' : _) = False
-    scan 'n' _ ('|' : '|' : cs) = scan 'n' False cs
-    scan 'n' _ ('|' : _) = True
-    scan 'n' _ (c : cs) = scan 'n' (c == ' ' || c == '\t') cs
+    scan Single _ ('\'' : cs) = scan None False cs
+    scan Single _ (_ : cs) = scan Single False cs
+    scan Double _ ('\"' : cs) = scan None False cs
+    scan Double _ (_ : cs) = scan Double False cs
+    scan None _ ('\'' : cs) = scan Single False cs
+    scan None _ ('\"' : cs) = scan Double False cs
+    scan None True ('#' : _) = False
+    scan None _ ('|' : '|' : cs) = scan None False cs
+    scan None _ ('|' : _) = True
+    scan None _ (c : cs) = scan None (c == ' ' || c == '\t') cs
 
 -- | Returns the last path segment of a shell command name, so that
 -- "/usr/bin/bash" and "/bin/bash" both resolve to "bash" just like a bare

@@ -65,8 +65,7 @@ spec = do
     -- parse with "unexpected end of line. At least two arguments are required
     -- for COPY": the escaped line break was pulled into the preceding file
     -- path, merging source and destination into a single argument. Fixed
-    -- upstream in language-docker#114; this repo pins language-docker to a
-    -- commit carrying that fix (see cabal.project).
+    -- upstream in language-docker#114, released in language-docker 16.0.1.
     it "COPY with a trailing backslash parses" $
       let dockerFile =
             Text.unlines
