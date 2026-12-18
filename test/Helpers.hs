@@ -167,13 +167,24 @@ assertFormatterXML
   [CheckFailure] ->
   XML.Element ->
   Assertion
-assertFormatterXML format failures expectation = do
+assertFormatterXML = assertFormatterXMLWith id
+
+-- | Like 'assertFormatterXML', but applies a normalisation to both the output
+-- and the expectation before comparing them, e.g. to blank out timestamps.
+assertFormatterXMLWith
+  :: (HasCallStack, ?noColor :: Bool) =>
+  (XML.Element -> XML.Element) ->
+  OutputFormat ->
+  [CheckFailure] ->
+  XML.Element ->
+  Assertion
+assertFormatterXMLWith normalise format failures expectation = do
   let results =
         NonEmpty.fromList [ Result "<string>" mempty (Seq.fromList failures) ]
   (cap, _) <- capture
                 (write [] [format] ?noColor (Just "<string>") results)
-  fmap XML.docRoot (XML.parse (Text.encodeUtf8 (Text.pack cap)))
-    `shouldBe` Right expectation
+  fmap (normalise . XML.docRoot) (XML.parse (Text.encodeUtf8 (Text.pack cap)))
+    `shouldBe` Right (normalise expectation)
 
 -- | Assert that listing the same format twice writes the report exactly once.
 -- A format can be declared in both the config file and the command line,

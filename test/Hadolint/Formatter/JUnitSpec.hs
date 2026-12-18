@@ -48,7 +48,7 @@ spec = do
     it "print empty results" $ do
       let checkFails = []
           expectation = testsuites []
-      assertFormatterXML JUnit checkFails expectation
+      assertFormatterXMLWith withoutRunTime JUnit checkFails expectation
 
     it "print one failed rule" $ do
       let checkFails =
@@ -63,7 +63,7 @@ spec = do
             testsuites
               [ testcase "DL2001" "warning" "test" 1
               ]
-      assertFormatterXML JUnit checkFails expectation
+      assertFormatterXMLWith withoutRunTime JUnit checkFails expectation
 
     it "print multiple failed rules" $ do
       let checkFails =
@@ -85,7 +85,7 @@ spec = do
               [ testcase "DL2001" "warning" "test" 1,
                 testcase "DL2003" "info" "test 2" 3
               ]
-      assertFormatterXML JUnit checkFails expectation
+      assertFormatterXMLWith withoutRunTime JUnit checkFails expectation
 
 testcase :: Text.Text -> Text.Text -> Text.Text -> Int -> XML.Node
 testcase code severity message line =
@@ -119,3 +119,12 @@ element name attrs =
 
 node :: XML.Element -> XML.Node
 node = XML.NodeElement
+
+-- | The run id and name of the root element hold the time the report was
+-- written, which the test cannot know exactly: blank them out on both sides.
+withoutRunTime :: XML.Element -> XML.Element
+withoutRunTime el = el {XML.elementAttrs = map blank (XML.elementAttrs el)}
+  where
+    blank attr
+      | XML.attrName attr `elem` (["id", "name"] :: [B.ByteString]) = attr {XML.attrValue = ""}
+      | otherwise = attr
