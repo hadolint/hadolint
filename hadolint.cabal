@@ -1,6 +1,6 @@
 cabal-version:      2.0
 name:               hadolint
-version:            2.16.1
+version:            2.17.0
 synopsis:           Dockerfile Linter JavaScript API
 description:
   A smarter Dockerfile linter that helps you build best practice Docker images.
@@ -112,6 +112,7 @@ library
     Hadolint.Rule.DL3067
     Hadolint.Rule.DL3068
     Hadolint.Rule.DL3069
+    Hadolint.Rule.DL3070
     Hadolint.Rule.DL4000
     Hadolint.Rule.DL4001
     Hadolint.Rule.DL4003
@@ -154,6 +155,7 @@ library
     , data-default          >=0.8.0    && <0.9
     , directory             >=1.3.8    && <1.4
     , email-validate        >=2.3.2    && <2.4
+    , fast-xml              >=0.2.0.2  && <0.3
     , filepath              >=1.5.4    && <1.6
     , foldl                 >=1.4.18   && <1.5
     , HsYAML                >=0.2.1.6  && <0.3
@@ -171,7 +173,6 @@ library
     , text                  >=2.1.2    && <2.2
     , time                  >=1.14     && <1.15
     , timerep               >=2.1.0    && <2.2
-    , xml-conduit           >=1.10.0   && <1.11
 
   default-language:   GHC2021
 
@@ -327,6 +328,7 @@ test-suite hadolint-unit-tests
     Hadolint.Rule.DL3067Spec
     Hadolint.Rule.DL3068Spec
     Hadolint.Rule.DL3069Spec
+    Hadolint.Rule.DL3070Spec
     Hadolint.Rule.DL4000Spec
     Hadolint.Rule.DL4001Spec
     Hadolint.Rule.DL4003Spec
@@ -367,6 +369,7 @@ test-suite hadolint-unit-tests
     , bytestring
     , containers
     , data-default
+    , fast-xml
     , foldl
     , hadolint
     , hspec                 >=2.8.3
@@ -380,6 +383,5 @@ test-suite hadolint-unit-tests
     , split
     , text
     , time
-    , xml-conduit
 
   default-language:   GHC2021

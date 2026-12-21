@@ -176,6 +176,36 @@ spec = do
             ]
        in ruleCatchesNot "DL3002" $ Text.unlines dockerFile
 
+    it "warns when an ENV value inherited from a parent stage makes the user root" $
+      let dockerFile =
+            [ "FROM scratch AS base",
+              "ENV user=root",
+              "FROM scratch AS unrelated",
+              "ENV user=app",
+              "FROM base",
+              "USER $user"
+            ]
+       in ruleCatches "DL3002" $ Text.unlines dockerFile
+
+    it "uses the child's ENV instead of the inherited value when overwritten" $
+      let dockerFile =
+            [ "FROM scratch AS base",
+              "ENV user=root",
+              "FROM base",
+              "ENV user=app",
+              "USER $user"
+            ]
+       in ruleCatchesNot "DL3002" $ Text.unlines dockerFile
+
+    it "does not inherit ENV from a stage alias matching a tagged image name" $
+      let dockerFile =
+            [ "FROM scratch AS base",
+              "ENV user=root",
+              "FROM base:latest",
+              "USER $user"
+            ]
+       in ruleCatchesNot "DL3002" $ Text.unlines dockerFile
+
     it "does not treat an escaped dollar as a variable" $
       let dockerFile =
             [ "FROM scratch",

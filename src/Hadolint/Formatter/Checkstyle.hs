@@ -2,10 +2,10 @@ module Hadolint.Formatter.Checkstyle
   ( hWrite )
 where
 
-import qualified Data.ByteString.Lazy.Char8 as B
+import qualified Data.ByteString as B
 import Data.Foldable
-import qualified Data.Map as Map
 import qualified Data.Text as Text
+import qualified Data.Text.Encoding as Text
 import Hadolint.Formatter.Format
   ( Result (..),
     errorBundlePretty,
@@ -21,38 +21,34 @@ import Text.Megaparsec.Error
   )
 import Text.Megaparsec.Pos (sourceColumn, sourceLine, unPos)
 import Text.Megaparsec.Stream (VisualStream)
-import qualified Text.XML as XML
+import qualified Text.XML.Fast as XML
 
 errorToNode ::
   (VisualStream s, TraversableStream s, ShowErrorComponent e) =>
   ParseErrorBundle s e -> XML.Node
 errorToNode err =
-  XML.NodeElement XML.Element
-    { elementName = "error",
-      elementAttributes =
-        Map.fromList
-          [ ("line", Text.pack $ show $ unPos $ sourceLine $ errorPosition err),
-            ("column", Text.pack $ show $ unPos $ sourceColumn $ errorPosition err),
-            ("severity", severityText DLErrorC),
-            ("message", Text.pack $ errorBundlePretty err)
-          ],
-      elementNodes = []
-    }
+  XML.NodeElement $
+    element
+      "error"
+      [ ("line", Text.pack $ show $ unPos $ sourceLine $ errorPosition err),
+        ("column", Text.pack $ show $ unPos $ sourceColumn $ errorPosition err),
+        ("severity", severityText DLErrorC),
+        ("message", Text.pack $ errorBundlePretty err)
+      ]
+      []
 
 checkToNode :: CheckFailure -> XML.Node
 checkToNode CheckFailure {..} =
-  XML.NodeElement XML.Element
-    { elementName = "error",
-      elementAttributes =
-        Map.fromList
-          [ ("line", Text.pack $ show line),
-            ("column", "1"),
-            ("severity", severityText severity),
-            ("message", message),
-            ("source", unRuleCode code)
-          ],
-      elementNodes = []
-    }
+  XML.NodeElement $
+    element
+      "error"
+      [ ("line", Text.pack $ show line),
+        ("column", "1"),
+        ("severity", severityText severity),
+        ("message", message),
+        ("source", unRuleCode code)
+      ]
+      []
 
 renderNodes ::
   (VisualStream s, TraversableStream s, ShowErrorComponent e) =>
@@ -68,11 +64,7 @@ toFile ::
   (VisualStream s, TraversableStream s, ShowErrorComponent e) =>
   Result s e -> Maybe FilePath -> XML.Node
 toFile result filePathInReport =
-  XML.NodeElement XML.Element
-    { elementName = "file",
-      elementAttributes = Map.fromList [("name", filepath)],
-      elementNodes = renderNodes result
-    }
+  XML.NodeElement $ element "file" [("name", filepath)] (renderNodes result)
   where
     filepath = if null filePathInReport then filename result else getFilePath filePathInReport
     filename Result {fileName=fn} = fn
@@ -80,26 +72,29 @@ toFile result filePathInReport =
 renderResults ::
   (Foldable f, VisualStream s, TraversableStream s, ShowErrorComponent e) =>
   f (Result s e) -> Maybe FilePath -> XML.Element
-renderResults results filePathInReport = XML.Element
-  { elementName = "checkstyle",
-    elementAttributes = Map.fromList [("version", "4.3")],
-    elementNodes = fmap (`toFile` filePathInReport) ( toList results )
-  }
+renderResults results filePathInReport =
+  element
+    "checkstyle"
+    [("version", "4.3")]
+    (fmap (`toFile` filePathInReport) ( toList results ))
 
 hWrite ::
   (Foldable f, VisualStream s, TraversableStream s, ShowErrorComponent e) =>
   Handle -> f (Result s e) -> Maybe FilePath -> IO ()
 hWrite handle results filePathInReport =
-  B.hPutStr handle $ XML.renderLBS settings document
+  B.hPutStr handle $ XML.render document
   where
-    settings = XML.def -- use default render settings
     document =
       XML.Document
-        { documentPrologue = XML.Prologue [] Nothing [],
-          documentRoot = renderResults results filePathInReport,
-          documentEpilogue = []
+        { docProlog = XML.Prolog (Just xmlDecl) [] Nothing [],
+          docRoot = renderResults results filePathInReport,
+          docEpilog = []
         }
+    xmlDecl = XML.XmlDecl "1.0" (Just "UTF-8") Nothing
 
+element :: B.ByteString -> [(B.ByteString, Text.Text)] -> [XML.Node] -> XML.Element
+element name attrs =
+  XML.Element name [XML.Attribute k (Text.encodeUtf8 v) | (k, v) <- attrs]
 
 getFilePath :: Maybe FilePath -> Text.Text
 getFilePath Nothing = ""
