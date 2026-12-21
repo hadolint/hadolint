@@ -57,9 +57,15 @@ packages cmd =
   stripSubcommand (Shell.getArgsNoFlags (Shell.dropFlagArg ignoreFlags cmd))
 
 versionFixed :: Text.Text -> Bool
-versionFixed package =
-  case Text.breakOn ":" package of
-    (_, constraint) -> not (Text.null (Text.drop 1 constraint))
+versionFixed package
+  -- A package argument containing a shell variable (e.g. `$PHP_PIE_EXTENSIONS`,
+  -- `${EXTENSIONS}` or `xdebug/xdebug:$VERSION`) cannot be resolved statically,
+  -- so it is assumed to carry its version constraint, matching the treatment of
+  -- parameterised versions in DL3013/DL3016/DL3068.
+  | "$" `Text.isInfixOf` package = True
+  | otherwise =
+      case Text.breakOn ":" package of
+        (_, constraint) -> not (Text.null (Text.drop 1 constraint))
 
 stripSubcommand :: [Text.Text] -> [Text.Text]
 stripSubcommand = filter (`notElem` subcommands)
