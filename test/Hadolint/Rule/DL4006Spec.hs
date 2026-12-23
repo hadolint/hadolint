@@ -147,6 +147,71 @@ spec = do
               "RUN Get-Variable PSVersionTable | Select-Object -ExpandProperty Value"
             ]
        in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn when the shell pragma names a non posix shell" $
+      let dockerFile =
+            [ "FROM mcr.microsoft.com/windows/servercore:ltsc2022",
+              "# hadolint shell=powershell",
+              "RUN Get-Variable PSVersionTable | Select-Object -ExpandProperty Value"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn in any stage when the shell pragma is before the first FROM" $
+      let dockerFile =
+            [ "# escape=`",
+              "# hadolint shell=powershell",
+              "FROM mcr.microsoft.com/windows/servercore:ltsc2022",
+              "RUN Get-Variable PSVersionTable | Select-Object -ExpandProperty Value",
+              "FROM mcr.microsoft.com/windows/servercore:ltsc2025",
+              "RUN `",
+              "    echo 'hi' | echo"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn when the parent stage has a non posix shell pragma" $
+      let dockerFile =
+            [ "FROM mcr.microsoft.com/windows/servercore:ltsc2022 AS base",
+              "# hadolint shell=powershell",
+              "FROM base",
+              "RUN Get-Variable PSVersionTable | Select-Object -ExpandProperty Value"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn when a posix shell pragma follows a SHELL with pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]",
+              "# hadolint shell=bash",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "warn when the shell pragma names a posix shell" $
+      let dockerFile =
+            [ "FROM scratch",
+              "# hadolint shell=bash",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn when a stage overrides the non posix shell pragma" $
+      let dockerFile =
+            [ "# hadolint shell=powershell",
+              "FROM scratch",
+              "# hadolint shell=bash",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn when SHELL overrides the non posix shell pragma" $
+      let dockerFile =
+            [ "# hadolint shell=powershell",
+              "FROM scratch",
+              "SHELL [\"/bin/sh\", \"-c\"]",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn in the next image when the shell pragma is in another stage" $
+      let dockerFile =
+            [ "FROM mcr.microsoft.com/windows/servercore:ltsc2022",
+              "# hadolint shell=powershell",
+              "FROM scratch",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
     -- Regression tests for #1137: a RUN heredoc fed to a shell
     -- (`RUN <<EOF bash`) runs its body under that shell, so a
     -- `set -o pipefail` at the top of the body protects its pipes.
