@@ -131,3 +131,21 @@ spec = do
     it "version not pinned with --registry=value form" $ do
       ruleCatches "DL3016" "RUN npm install --registry=https://example.com express"
       onBuildRuleCatches "DL3016" "RUN npm install --registry=https://example.com express"
+    it "option value is not a package" $ do
+      ruleCatchesNot "DL3016" "RUN npm install --prefix frontend"
+      onBuildRuleCatchesNot "DL3016" "RUN npm install --prefix frontend"
+      ruleCatchesNot "DL3016" "RUN npm install --workspace web"
+      onBuildRuleCatchesNot "DL3016" "RUN npm install --workspace web"
+      ruleCatchesNot "DL3016" "RUN npm install -w web"
+      onBuildRuleCatchesNot "DL3016" "RUN npm install -w web"
+      ruleCatchesNot "DL3016" "RUN npm install --omit dev"
+      onBuildRuleCatchesNot "DL3016" "RUN npm install --omit dev"
+      ruleCatchesNot "DL3016" "RUN npm install --cache cache sax@0.1.1"
+      onBuildRuleCatchesNot "DL3016" "RUN npm install --cache cache sax@0.1.1"
+    it "version not pinned after an option value" $ do
+      ruleCatches "DL3016" "RUN npm install --prefix frontend express"
+      onBuildRuleCatches "DL3016" "RUN npm install --prefix frontend express"
+      ruleCatches "DL3016" "RUN npm install -w web express"
+      onBuildRuleCatches "DL3016" "RUN npm install -w web express"
+      ruleCatches "DL3016" "RUN npm install --omit dev express"
+      onBuildRuleCatches "DL3016" "RUN npm install --omit dev express"
