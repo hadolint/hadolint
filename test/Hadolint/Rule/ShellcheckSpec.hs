@@ -62,6 +62,23 @@ spec = do
             assertChecks dockerFile passesShellcheck
             assertOnBuildChecks dockerFile failsShellcheck
 
+    it "Does not complain on ENV names containing a variable" $
+      let dockerFile =
+            Text.unlines
+              [ "ARG TARGETARCH",
+                "ENV ARCH_${TARGETARCH}=\"aarch64\" foo=bar",
+                "RUN echo \"$foo\""
+              ]
+       in assertChecks dockerFile passesShellcheck
+
+    it "Still checks RUN after an ENV name that is not a shell identifier" $
+      let dockerFile =
+            Text.unlines
+              [ "ENV ProgramFiles(x86)=/opt",
+                "RUN echo $MISSING_QUOTES"
+              ]
+       in ruleCatches "SC2086" dockerFile
+
     it "Resets env vars after a FROM" $
       let dockerFile =
             Text.unlines
