@@ -63,6 +63,9 @@ spec = do
     it "pip version pinned with flag --trusted-host" $ do
       ruleCatchesNot "DL3013" "RUN pip3 install --trusted-host host example==1.2.2"
       onBuildRuleCatchesNot "DL3013" "RUN pip3 install --trusted-host host example==1.2.2"
+    it "pip version not pinned after an attached flag value" $ do
+      ruleCatches "DL3013" "RUN pip install -t/opt requests"
+      onBuildRuleCatches "DL3013" "RUN pip install -t/opt requests"
     it "pip version pinned with python -m" $ do
       ruleCatchesNot "DL3013" "RUN python -m pip install example==1.2.2"
       onBuildRuleCatchesNot "DL3013" "RUN python -m pip install example==1.2.2"

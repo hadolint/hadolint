@@ -144,3 +144,6 @@ spec = do
       ruleCatchesNot "DL3041" "RUN dnf install -y rspamd-3.* tini-0.*"
       ruleCatches "DL3041" "RUN dnf install -y rspamd-*"
       onBuildRuleCatchesNot "DL3041" "RUN dnf install -y rspamd-3.*"
+    it "not ok without version after an attached flag value" $ do
+      ruleCatches "DL3041" "RUN dnf install -y -d1 nginx"
+      onBuildRuleCatches "DL3041" "RUN dnf install -y -d1 nginx"
