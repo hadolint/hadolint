@@ -80,8 +80,40 @@ stripInstallPrefix :: [Text.Text] -> [Text.Text]
 stripInstallPrefix cmd = dropWhile (== "install") (dropWhile (/= "install") cmd)
 
 
+-- | npm options that take a value as a separate argument, which must not be
+-- mistaken for a package (e.g. @--prefix frontend@).
 ignoreFlags :: [Text.Text]
-ignoreFlags = ["loglevel", "registry"]
+ignoreFlags =
+  [ "audit-level",
+    "before",
+    "C",
+    "cache",
+    "cafile",
+    "cpu",
+    "fetch-retries",
+    "fetch-retry-maxtimeout",
+    "fetch-retry-mintimeout",
+    "fetch-timeout",
+    "globalconfig",
+    "https-proxy",
+    "include",
+    "install-strategy",
+    "libc",
+    "loglevel",
+    "maxsockets",
+    "noproxy",
+    "omit",
+    "only",
+    "os",
+    "prefix",
+    "proxy",
+    "registry",
+    "script-shell",
+    "tag",
+    "userconfig",
+    "w",
+    "workspace"
+  ]
 
 gitPrefixes :: [Text.Text]
 gitPrefixes = ["git://", "git+ssh://", "git+http://", "git+https://"]
