@@ -1,6 +1,7 @@
 module Hadolint.Rule.DL3013Spec (spec) where
 
 import Data.Default
+import Data.Text (Text)
 import Helpers
 import Test.Hspec
 
@@ -180,3 +181,33 @@ spec = do
     it "pip install flag=value still checks the package" $ do
       ruleCatches "DL3013" "RUN pip install --root-user-action=ignore mypkg"
       onBuildRuleCatches "DL3013" "RUN pip install --root-user-action=ignore mypkg"
+    it "pip version pinned with flags that take a value" $ do
+      let pinned flag = "RUN pip install " <> flag <> " requests==2.32.3"
+          flags :: [Text]
+          flags =
+            [ "--timeout 60",
+              "--retries 5",
+              "--cert ca.pem",
+              "--client-cert client.pem",
+              "--cache-dir .cache",
+              "--log pip.log",
+              "--report report.json",
+              "--exists-action i",
+              "--config-settings editable_mode=compat",
+              "-C editable_mode=compat"
+            ]
+      mapM_ (ruleCatchesNot "DL3013" . pinned) flags
+      mapM_ (onBuildRuleCatchesNot "DL3013" . pinned) flags
+    it "pip version not pinned with flags that take a value" $ do
+      ruleCatches "DL3013" "RUN pip install --timeout 60 requests"
+      onBuildRuleCatches "DL3013" "RUN pip install --timeout 60 requests"
+    it "pip install dependency group" $ do
+      ruleCatchesNot "DL3013" "RUN pip install --group dev"
+      onBuildRuleCatchesNot "DL3013" "RUN pip install --group dev"
+    it "pip install local project with extras" $ do
+      ruleCatchesNot "DL3013" "RUN pip install \".[dev]\""
+      ruleCatchesNot "DL3013" "RUN pip install '..[dev,test]' requests==2.32.3"
+      onBuildRuleCatchesNot "DL3013" "RUN pip install \".[dev]\""
+    it "pip version not pinned next to local project with extras" $ do
+      ruleCatches "DL3013" "RUN pip install \".[dev]\" requests"
+      onBuildRuleCatches "DL3013" "RUN pip install \".[dev]\" requests"

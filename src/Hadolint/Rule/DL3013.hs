@@ -54,7 +54,11 @@ dl3013 = simpleRule code severity message check
     hasVersionSymbol package = or [s `Text.isInfixOf` package | s <- versionSymbols]
     localPackageFileExtensions = [".whl", ".tar.gz"]
     isLocalPackage package = or [s `Text.isSuffixOf` package | s <- localPackageFileExtensions]
-    isNoVcsPathSource package = not (isVcs package) && "/" `Text.isInfixOf` package
+    -- A path has a slash or starts with a dot, such as `.[dev]`. The name of a
+    -- package can't start with a dot.
+    isNoVcsPathSource package =
+      not (isVcs package)
+        && ("/" `Text.isInfixOf` package || "." `Text.isPrefixOf` package)
     isVcs package = any (`Text.isPrefixOf` package) vcsSchemes
 {-# INLINEABLE dl3013 #-}
 
@@ -64,31 +68,52 @@ packages cmd =
     Shell.getArgsNoFlags $
       Shell.dropFlagArg
         [ "abi",
+          "all-releases",
           "b",
           "build",
+          "build-constraint",
+          "C",
+          "cache-dir",
+          "cert",
+          "client-cert",
+          "config-settings",
           "e",
           "editable",
+          "exists-action",
           "extra-index-url",
           "f",
           "find-links",
+          "group",
           "i",
           "index-url",
           "implementation",
+          "keyring-provider",
+          "log",
           "no-binary",
           "only-binary",
+          "only-final",
           "platform",
           "prefix",
           "progress-bar",
           "proxy",
           "python",
           "python-version",
+          "refresh-package",
+          "report",
+          "requirements-from-script",
+          "resume-retries",
+          "retries",
           "root",
           "root-user-action",
           "src",
           "t",
           "target",
+          "timeout",
           "trusted-host",
-          "upgrade-strategy"
+          "upgrade-strategy",
+          "uploaded-prior-to",
+          "use-deprecated",
+          "use-feature"
         ]
         cmd
 
