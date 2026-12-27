@@ -69,6 +69,23 @@ spec = do
         ruleCatches "DL3070" "RUN pie install --select redis=phpredis/phpredis a/b"
         onBuildRuleCatches "DL3070" "RUN pie install --select redis=phpredis/phpredis a/b"
 
+    describe "package arguments containing variables are not flagged" $ do
+      it "bare variable holding the package list" $ do
+        ruleCatchesNot "DL3070" "RUN pie install $PHP_PIE_EXTENSIONS"
+        onBuildRuleCatchesNot "DL3070" "RUN pie install $PHP_PIE_EXTENSIONS"
+      it "braced variable holding the package list" $ do
+        ruleCatchesNot "DL3070" "RUN pie install ${PHP_PIE_EXTENSIONS}"
+        onBuildRuleCatchesNot "DL3070" "RUN pie install ${PHP_PIE_EXTENSIONS}"
+      it "variable version constraint" $ do
+        ruleCatchesNot "DL3070" "RUN pie install xdebug/xdebug:$XDEBUG_VERSION"
+        onBuildRuleCatchesNot "DL3070" "RUN pie install xdebug/xdebug:${XDEBUG_VERSION}"
+      it "variable package with a literal constraint" $ do
+        ruleCatchesNot "DL3070" "RUN pie install $PACKAGE:^3.4"
+        onBuildRuleCatchesNot "DL3070" "RUN pie install $PACKAGE:^3.4"
+      it "variable alongside an unpinned literal still flags the literal" $ do
+        ruleCatches "DL3070" "RUN pie install $PHP_PIE_EXTENSIONS xdebug/xdebug"
+        onBuildRuleCatches "DL3070" "RUN pie install $PHP_PIE_EXTENSIONS xdebug/xdebug"
+
     describe "other pie subcommands are ignored" $ do
       it "info is not checked" $ do
         ruleCatchesNot "DL3070" "RUN pie info xdebug/xdebug"
