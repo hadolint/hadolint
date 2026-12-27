@@ -61,3 +61,6 @@ spec = do
        in do
             ruleCatchesNot "DL3008" $ Text.unlines dockerFile
             onBuildRuleCatchesNot "DL3008" $ Text.unlines dockerFile
+    it "not ok without version after an attached target release" $ do
+      ruleCatches "DL3008" "RUN apt-get install -y -tstable curl"
+      onBuildRuleCatches "DL3008" "RUN apt-get install -y -tstable curl"

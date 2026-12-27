@@ -58,6 +58,13 @@ spec = do
       cmds `shouldNotBe` []
       map (dropFlagArg ["loglevel"]) cmds `shouldBe` cmds
   --
+    it "dropFlagArg keeps the next argument when the value is attached to a short flag" $ do
+      let packages = concatMap (getArgsNoFlags . dropFlagArg ["t"]) . take 1 . presentCommands . parseShell
+      packages "apt-get install -tstable curl" `shouldBe` ["install", "curl"]
+      packages "apt-get install -ytstable curl" `shouldBe` ["install", "curl"]
+      packages "apt-get install -t stable curl" `shouldBe` ["install", "curl"]
+      packages "apt-get install -yt stable curl" `shouldBe` ["install", "curl"]
+  --
     -- Regression tests for hadolint/hadolint#1137: a RUN heredoc fed to a
     -- shell (`RUN <<EOF bash`) is represented by language-docker as the
     -- arguments text @"bash\n<body>"@, so the first line names the

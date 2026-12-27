@@ -119,3 +119,6 @@ spec = do
     it "don't trigger when installing from .apk file" $ do
       ruleCatchesNot "DL3018" "RUN apk add mypackage-1.1.1.apk"
       onBuildRuleCatchesNot "DL3018" "RUN apk add mypackage-1.1.1.apk"
+    it "not ok without version after an attached flag value" $ do
+      ruleCatches "DL3018" "RUN apk add -t.deps curl"
+      onBuildRuleCatches "DL3018" "RUN apk add -t.deps curl"

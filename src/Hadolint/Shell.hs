@@ -443,7 +443,12 @@ dropFlagArg flagsToDrop Command {name, arguments, flags} = Command name filtered
     idsToDrop =
       Set.fromList
         [getValueId fId arguments | CmdPart f fId <- flags, f `elem` flagsToDrop, not (hasInlineValue fId)]
-    hasInlineValue fId = or ["=" `Text.isInfixOf` a | CmdPart a aId <- arguments, aId == fId]
+    hasInlineValue fId = or [isInline a | CmdPart a aId <- arguments, aId == fId]
+    isInline a = "=" `Text.isInfixOf` a || (not ("--" `Text.isPrefixOf` a) && isAttached a)
+    -- Short flags can be joined, and the first one that takes a value ends them:
+    -- the value of `-yt` is the next argument, the value of `-ytfoo` is `foo`.
+    isAttached a = Text.length (Text.dropWhile isOtherFlag (Text.drop 1 a)) > 1
+    isOtherFlag c = Text.singleton c `notElem` flagsToDrop
     filteredArgs = [arg | arg@(CmdPart _ aId) <- arguments, not (aId `Set.member` idsToDrop)]
 
 -- | given a flag and a command, return list of arguments for that particular
