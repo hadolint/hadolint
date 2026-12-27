@@ -104,3 +104,12 @@ spec = do
             ]
        in do
         ruleCatches rule snippet
+    it "ok when an option value is a separate argument" $ do
+      ruleCatchesNot "DL3033" "RUN yum install -y --enablerepo epel nginx-1.20.1"
+      ruleCatchesNot "DL3033" "RUN yum install -y --setopt tsflags=nodocs nginx-1.20.1"
+      ruleCatchesNot "DL3033" "RUN yum --disablerepo base install -y -x kernel nginx-1.20.1"
+      onBuildRuleCatchesNot "DL3033" "RUN yum install -y --enablerepo epel nginx-1.20.1"
+    it "not ok without version after an option value" $ do
+      ruleCatches "DL3033" "RUN yum install -y --enablerepo epel nginx"
+      ruleCatches "DL3033" "RUN yum install -y -d1 nginx"
+      onBuildRuleCatches "DL3033" "RUN yum install -y --enablerepo epel nginx"
