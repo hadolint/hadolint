@@ -114,7 +114,10 @@ shellcheck (ShellOpts sh env) (ParsedShell txt _ _) =
       ]
 
     extractShell s = fromMaybe "" (listToMaybe . Text.words $ s)
-    printVars = Text.unlines . Set.toList $ Set.map (\v -> "export " <> v <> "=1") env
+    -- Docker accepts names that a shell does not, e.g. `ENV ARCH_${TARGETARCH}=x`.
+    -- Exporting those would make ShellCheck complain about this generated line.
+    printVars = Text.unlines . Set.toList $ Set.map (\v -> "export " <> v <> "=1") shellVars
+    shellVars = Set.filter (ShellCheck.ASTLib.isVariableName . Text.unpack) env
 
 nonPosixShells :: [Text.Text]
 nonPosixShells = ["pwsh", "powershell", "cmd"]
