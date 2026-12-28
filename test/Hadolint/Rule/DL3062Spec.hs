@@ -29,6 +29,22 @@ spec = do
       it "go install local dir" $ do
         ruleCatchesNot "DL3062" "RUN go install ."
         onBuildRuleCatchesNot "DL3062" "RUN go install ."
+      it "go version pinned after options with a value" $ do
+        ruleCatchesNot "DL3062" "RUN go install -tags netgo example.com/pkg@v1.2.3"
+        onBuildRuleCatchesNot "DL3062" "RUN go install -tags netgo example.com/pkg@v1.2.3"
+        ruleCatchesNot "DL3062" "RUN go install -ldflags \"-s -w\" -trimpath example.com/pkg@v1.2.3"
+        onBuildRuleCatchesNot "DL3062" "RUN go install -ldflags \"-s -w\" -trimpath example.com/pkg@v1.2.3"
+        ruleCatchesNot "DL3062" "RUN go install --ldflags \"$FLAGS\" example.com/pkg@v1.2.3"
+        onBuildRuleCatchesNot "DL3062" "RUN go install --ldflags \"$FLAGS\" example.com/pkg@v1.2.3"
+        ruleCatchesNot "DL3062" "RUN go -C src install example.com/pkg@v1.2.3"
+        onBuildRuleCatchesNot "DL3062" "RUN go -C src install example.com/pkg@v1.2.3"
+      it "go version not pinned after options" $ do
+        ruleCatches "DL3062" "RUN go install -tags netgo example.com/pkg"
+        onBuildRuleCatches "DL3062" "RUN go install -tags netgo example.com/pkg"
+        ruleCatches "DL3062" "RUN go install -tags=netgo example.com/pkg"
+        onBuildRuleCatches "DL3062" "RUN go install -tags=netgo example.com/pkg"
+        ruleCatches "DL3062" "RUN go install -v example.com/pkg"
+        onBuildRuleCatches "DL3062" "RUN go install -v example.com/pkg"
 
     describe "go get" $ do
       it "go version not pinned" $ do
@@ -85,3 +101,13 @@ spec = do
       it "go run local dir" $ do
         ruleCatchesNot "DL3062" "RUN go run ."
         onBuildRuleCatchesNot "DL3062" "RUN go run ."
+      it "go run after options with a value" $ do
+        ruleCatchesNot "DL3062" "RUN go run -tags netgo example.com/pkg@v1.2.3 foobar"
+        onBuildRuleCatchesNot "DL3062" "RUN go run -tags netgo example.com/pkg@v1.2.3 foobar"
+        ruleCatchesNot "DL3062" "RUN go run -mod mod ./app/foobar foobar"
+        onBuildRuleCatchesNot "DL3062" "RUN go run -mod mod ./app/foobar foobar"
+      it "go run version not pinned after options" $ do
+        ruleCatches "DL3062" "RUN go run -tags netgo example.com/pkg foobar"
+        onBuildRuleCatches "DL3062" "RUN go run -tags netgo example.com/pkg foobar"
+        ruleCatches "DL3062" "RUN go run -exec ./wrapper example.com/pkg"
+        onBuildRuleCatches "DL3062" "RUN go run -exec ./wrapper example.com/pkg"
