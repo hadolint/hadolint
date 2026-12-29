@@ -14,6 +14,7 @@
     - [Bitbucket Pipelines](#bitbucket-pipelines)
     - [Buddy.Works](#buddyworks)
     - [CircleCI](#circleci)
+    - [Depot](#depot)
     - [Drone CI](#drone-ci)
     - [GitHub Actions](#github-actions)
     - [GitLab CI](#gitlab-ci)
@@ -145,6 +146,31 @@ workflows:
           ignore-rules: 'DL4005,DL3008'
           trusted-registries: 'docker.io,my-company.com:5000'
 ```
+
+### Depot
+
+[Depot](https://depot.dev) builds container images on remote machines. Add
+`--lint` to `depot build` to run `hadolint` on the Dockerfile before the build:
+
+```bash
+depot build --lint -t my-org/my-image:latest .
+```
+
+By default, the build fails on `error` findings. Use `--lint-fail-on` to change
+that to `info`, `warn` or `none`.
+
+In GitHub Actions, set the same options on `depot/build-push-action`:
+
+```yaml
+- uses: depot/setup-action@v1
+- uses: depot/build-push-action@v1
+  with:
+    project: <your-depot-project-id>
+    lint: true
+    lint-fail-on: warn
+```
+
+The same option also runs Semgrep's Dockerfile rules.
 
 ### Drone CI
 
