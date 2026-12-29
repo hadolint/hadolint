@@ -1,9 +1,11 @@
 module Hadolint.Rule.DL3026 (rule) where
 
-import qualified Data.Maybe as Maybe
-import qualified Data.Set as Set
-import Data.String ( IsString(..) )
-import Data.Text (Text, pack, unpack, drop, dropEnd, intercalate, isSuffixOf, isPrefixOf)
+import Data.List qualified as List
+import Data.Maybe qualified as Maybe
+import Data.Set qualified as Set
+import Data.String (IsString (..))
+import Data.Text (Text, breakOn, drop, dropEnd, intercalate, isInfixOf, isPrefixOf, isSuffixOf, pack, splitOn, unpack)
+import Data.Text qualified as Text
 import Hadolint.Rule
 import Language.Docker.Syntax
 
@@ -28,14 +30,14 @@ rule allowed = customRule check (emptyState Set.empty)
             then newState
             else newState |> addFail CheckFailure {..}
     check line st (Copy _ (CopyFlags _ _ _ _ (CopySource src) _)) =
-      let img = fromString ( Data.Text.unpack src )
+      let img = fromString (Data.Text.unpack src)
        in if doCheck (state st) img
             then st
             else st |> addFail CheckFailure {..}
     check line st (Run (RunArgs _ (RunFlags m _ _))) =
-       if null $ Set.filter (not . checkMount st) m
-         then st
-         else st |> addFail CheckFailure {..}
+      if null $ Set.filter (not . checkMount st) m
+        then st
+        else st |> addFail CheckFailure {..}
     check _ st _ = st
 
     checkMount st (CacheMount (CacheOpts _ _ _ _ fi _ _ _ _)) =
@@ -49,14 +51,41 @@ rule allowed = customRule check (emptyState Set.empty)
     doCheck st img = Set.member (toImageAlias img) st || Set.null allowed || isAllowed img
 
     toImageAlias = Just . ImageAlias . imageName
-    isAllowed Image {registryName = Just registry} = isRegistryAllowed (unRegistry registry)
+    isAllowed Image {registryName = Just registry, imageName} =
+      isRegistryAllowed (unRegistry registry) imageName
     isAllowed Image {registryName = Nothing, imageName} =
       imageName == "scratch"
-        || isRegistryAllowed "docker.io"
-        || isRegistryAllowed "hub.docker.com"
+        || isRegistryAllowed "docker.io" imageName
+        || isRegistryAllowed "hub.docker.com" imageName
 
-    isRegistryAllowed registry = any (\p -> matchRegistry (unRegistry p) registry) allowed
+    isRegistryAllowed registry name =
+      any (\p -> matchImage (unRegistry p) registry name) allowed
 {-# INLINEABLE rule #-}
+
+-- | Whether an image is covered by a trusted registry. The trusted registry can
+-- have a path (e.g. @gcr.io/distroless@), and then only the images below that
+-- path are covered.
+matchImage :: Text -> Text -> Text -> Bool
+matchImage allow registry name
+  | "/" `isInfixOf` allow = matchRegistry host registry && any (matchPath path) names
+  | otherwise = matchRegistry allow registry
+  where
+    (host, slashAndPath) = breakOn "/" allow
+    path = Data.Text.drop 1 slashAndPath
+    -- Docker Hub's official images are in the namespace `library`.
+    names
+      | registry `elem` ["docker.io", "hub.docker.com"] && not ("/" `isInfixOf` name) =
+          [name, "library/" <> name]
+      | otherwise = [name]
+
+-- | Match whole path components, so that @distroless@ does not cover
+-- @distroless-fake/base@. A trailing @*@ matches any rest.
+matchPath :: Text -> Text -> Bool
+matchPath allow name
+  | "*" `isSuffixOf` allow = Data.Text.dropEnd 1 allow `isPrefixOf` name
+  | otherwise = components allow `List.isPrefixOf` components name
+  where
+    components = filter (not . Text.null) . splitOn "/"
 
 matchRegistry :: Text -> Text -> Bool
 matchRegistry allow registry
@@ -65,4 +94,4 @@ matchRegistry allow registry
   | star `isSuffixOf` allow = Data.Text.dropEnd 1 allow `isPrefixOf` registry
   | otherwise = registry == allow
   where
-      star = pack "*"
+    star = pack "*"
