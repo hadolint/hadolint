@@ -274,6 +274,7 @@ trustedRegistries:
   - docker.io
   - my-company.com:5000
   - "*.gcr.io"
+  - quay.io/my-org # only the images below this path
 ```
 
 If you want to override the severity of specific rules, you can do that too:
