@@ -209,6 +209,7 @@ jobs:
             --overwrite-policy=always \
             --installdir=dist \
             --ghc-options="-fPIC"
+          strip dist/hadolint
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v7
