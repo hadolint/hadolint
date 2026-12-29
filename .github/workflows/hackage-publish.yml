@@ -1,0 +1,54 @@
+# Publishes a released version to Hackage. The release workflow only uploads a
+# candidate, because a published version can't be replaced. Run this by hand
+# once the release is out.
+
+name: Publish to Hackage
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, e.g. v2.19.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Check Out
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - name: Check that the tag matches the package version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          version="$(awk '/^version:/ { print $2 }' hadolint.cabal)"
+          [ "$TAG" = "v$version" ] || { echo "$TAG is not v$version"; exit 1; }
+
+      - name: Setup Haskell
+        uses: haskell-actions/setup@v2
+        with:
+          ghc-version: 9.10.2
+
+      - name: Build documentation and source archive
+        run: |
+          cabal check
+          cabal sdist
+          cabal haddock --haddock-for-hackage
+
+      - name: Publish to Hackage
+        uses: haskell-actions/hackage-publish@v1.1
+        with:
+          hackageServer: https://hackage.haskell.org
+          hackageToken: ${{ secrets.HACKAGE_AUTH_TOKEN }}
+          packagesPath: ${{ github.workspace }}/dist-newstyle/sdist
+          docsPath: ${{ github.workspace }}/dist-newstyle
+          publish: true
