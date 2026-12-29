@@ -16,8 +16,9 @@ import qualified Control.Foldl as Foldl
 import qualified Data.List.NonEmpty as NonEmpty
 import qualified Data.Sequence as Seq
 import qualified Data.Text as Text
+import qualified Data.Text.Encoding as Text
 import qualified Hadolint.Process
-import qualified Text.XML as XML
+import qualified Text.XML.Fast as XML
 
 
 assertChecks ::
@@ -164,11 +165,59 @@ assertFormatterXML
   :: (HasCallStack, ?noColor :: Bool) =>
   OutputFormat ->
   [CheckFailure] ->
-  XML.Document ->
+  XML.Element ->
   Assertion
-assertFormatterXML format failures expectation = do
+assertFormatterXML = assertFormatterXMLWith id
+
+-- | Like 'assertFormatterXML', but applies a normalisation to both the output
+-- and the expectation before comparing them, e.g. to blank out timestamps.
+assertFormatterXMLWith
+  :: (HasCallStack, ?noColor :: Bool) =>
+  (XML.Element -> XML.Element) ->
+  OutputFormat ->
+  [CheckFailure] ->
+  XML.Element ->
+  Assertion
+assertFormatterXMLWith normalise format failures expectation = do
   let results =
         NonEmpty.fromList [ Result "<string>" mempty (Seq.fromList failures) ]
   (cap, _) <- capture
                 (write [] [format] ?noColor (Just "<string>") results)
-  XML.parseLBS_ XML.def (BSC.pack cap) `shouldBe` expectation
+  fmap (normalise . XML.docRoot) (XML.parse (Text.encodeUtf8 (Text.pack cap)))
+    `shouldBe` Right (normalise expectation)
+
+-- | Assert that listing the same format twice writes the report exactly once.
+-- A format can be declared in both the config file and the command line,
+-- which used to emit the report twice (e.g. two concatenated SARIF documents).
+assertNoDuplicateFormat ::
+  (HasCallStack, ?noColor :: Bool) =>
+  OutputFormat ->
+  [CheckFailure] ->
+  Assertion
+assertNoDuplicateFormat format failures = do
+  let results =
+        NonEmpty.fromList [ Result "<string>" mempty (Seq.fromList failures) ]
+  (single, _) <- capture
+                   (write [] [format] ?noColor (Just "<string>") results)
+  (double, _) <- capture
+                   (write [] [format, format] ?noColor (Just "<string>") results)
+  double `shouldBe` single
+
+-- | Assert that two distinct formats are both still emitted: the output of
+-- the first format is a prefix of the combined output, followed by the second
+-- format's report.
+assertDistinctFormatsEmit ::
+  (HasCallStack, ?noColor :: Bool) =>
+  OutputFormat ->
+  OutputFormat ->
+  [CheckFailure] ->
+  Assertion
+assertDistinctFormatsEmit first second failures = do
+  let results =
+        NonEmpty.fromList [ Result "<string>" mempty (Seq.fromList failures) ]
+  (single, _) <- capture
+                   (write [] [first] ?noColor (Just "<string>") results)
+  (both, _) <- capture
+                (write [] [first, second] ?noColor (Just "<string>") results)
+  take (length single) both `shouldBe` single
+  drop (length single) both `shouldNotBe` ""

@@ -62,6 +62,23 @@ spec = do
             assertChecks dockerFile passesShellcheck
             assertOnBuildChecks dockerFile failsShellcheck
 
+    it "Does not complain on ENV names containing a variable" $
+      let dockerFile =
+            Text.unlines
+              [ "ARG TARGETARCH",
+                "ENV ARCH_${TARGETARCH}=\"aarch64\" foo=bar",
+                "RUN echo \"$foo\""
+              ]
+       in assertChecks dockerFile passesShellcheck
+
+    it "Still checks RUN after an ENV name that is not a shell identifier" $
+      let dockerFile =
+            Text.unlines
+              [ "ENV ProgramFiles(x86)=/opt",
+                "RUN echo $MISSING_QUOTES"
+              ]
+       in ruleCatches "SC2086" dockerFile
+
     it "Resets env vars after a FROM" $
       let dockerFile =
             Text.unlines
@@ -252,3 +269,38 @@ spec = do
               ]
        in do
             assertChecks dockerfile passesShellcheck
+
+    -- Regression tests for #1137: a RUN heredoc fed to a shell
+    -- (`RUN <<EOF bash`) runs its body under that shell, so ShellCheck
+    -- must check the body with that shell's dialect.
+    it "Checks a bash heredoc body as bash" $
+      let dockerFile =
+            Text.unlines
+              [ "FROM scratch",
+                "RUN <<EOF bash",
+                "    set -euxo pipefail",
+                "    [[ -n \"$HOME\" ]] && echo 123 | cat",
+                "EOF"
+              ]
+       in do
+            assertChecks dockerFile passesShellcheck
+            assertChecks dockerFile (failsWith 0 "SC3040")
+            assertChecks dockerFile (failsWith 0 "SC3010")
+    it "Still checks an sh heredoc body as sh" $
+      let dockerFile =
+            Text.unlines
+              [ "FROM scratch",
+                "RUN <<EOF sh",
+                "    [[ -n \"$HOME\" ]] && echo 123 | cat",
+                "EOF"
+              ]
+       in assertChecks dockerFile (failsWithSome "SC3010")
+    it "Still checks a heredoc without an interpreter as sh" $
+      let dockerFile =
+            Text.unlines
+              [ "FROM scratch",
+                "RUN <<EOF",
+                "    [[ -n \"$HOME\" ]] && echo 123 | cat",
+                "EOF"
+              ]
+       in assertChecks dockerFile (failsWithSome "SC3010")

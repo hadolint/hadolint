@@ -91,6 +91,32 @@ spec = do
               "RUN wget -O - https://some.site | wc -l file > /number"
             ]
        in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "don't warn when the parent stage sets pipefail" $
+      let dockerFile =
+            [ "FROM scratch AS base",
+              "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]",
+              "FROM base AS intermediate",
+              "FROM intermediate",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "warn when the child stage resets the parent SHELL" $
+      let dockerFile =
+            [ "FROM scratch AS base",
+              "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]",
+              "FROM base",
+              "SHELL [\"/bin/sh\", \"-c\"]",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn when the stage name matches an image from a registry" $
+      let dockerFile =
+            [ "FROM scratch AS base",
+              "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]",
+              "FROM registry.example.com/base",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
     it "warn on missing pipefail if next SHELL is not using it" $
       let dockerFile =
             [ "FROM scratch as build",
@@ -121,3 +147,133 @@ spec = do
               "RUN Get-Variable PSVersionTable | Select-Object -ExpandProperty Value"
             ]
        in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn when the shell pragma names a non posix shell" $
+      let dockerFile =
+            [ "FROM mcr.microsoft.com/windows/servercore:ltsc2022",
+              "# hadolint shell=powershell",
+              "RUN Get-Variable PSVersionTable | Select-Object -ExpandProperty Value"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn in any stage when the shell pragma is before the first FROM" $
+      let dockerFile =
+            [ "# escape=`",
+              "# hadolint shell=powershell",
+              "FROM mcr.microsoft.com/windows/servercore:ltsc2022",
+              "RUN Get-Variable PSVersionTable | Select-Object -ExpandProperty Value",
+              "FROM mcr.microsoft.com/windows/servercore:ltsc2025",
+              "RUN `",
+              "    echo 'hi' | echo"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn when the parent stage has a non posix shell pragma" $
+      let dockerFile =
+            [ "FROM mcr.microsoft.com/windows/servercore:ltsc2022 AS base",
+              "# hadolint shell=powershell",
+              "FROM base",
+              "RUN Get-Variable PSVersionTable | Select-Object -ExpandProperty Value"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn when a posix shell pragma follows a SHELL with pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]",
+              "# hadolint shell=bash",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "warn when the shell pragma names a posix shell" $
+      let dockerFile =
+            [ "FROM scratch",
+              "# hadolint shell=bash",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn when a stage overrides the non posix shell pragma" $
+      let dockerFile =
+            [ "# hadolint shell=powershell",
+              "FROM scratch",
+              "# hadolint shell=bash",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn when SHELL overrides the non posix shell pragma" $
+      let dockerFile =
+            [ "# hadolint shell=powershell",
+              "FROM scratch",
+              "SHELL [\"/bin/sh\", \"-c\"]",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn in the next image when the shell pragma is in another stage" $
+      let dockerFile =
+            [ "FROM mcr.microsoft.com/windows/servercore:ltsc2022",
+              "# hadolint shell=powershell",
+              "FROM scratch",
+              "RUN wget -O - https://some.site | wc -l file > /number"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    -- Regression tests for #1137: a RUN heredoc fed to a shell
+    -- (`RUN <<EOF bash`) runs its body under that shell, so a
+    -- `set -o pipefail` at the top of the body protects its pipes.
+    it "don't warn on a bash heredoc that sets pipefail in its body" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF bash",
+              "    set -euxo pipefail",
+              "    echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on a bash heredoc with a separate -o pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF bash",
+              "    set -o pipefail",
+              "    echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on a bash heredoc given as an absolute path" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF /bin/bash",
+              "    set -euxo pipefail",
+              "    echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "warn on a bash heredoc that does not set pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF bash",
+              "    echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn on a bash heredoc that sets pipefail after the pipe" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF bash",
+              "    echo 123 | cat",
+              "    set -euxo pipefail",
+              "EOF"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn on an sh heredoc that sets pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF sh",
+              "    set -euxo pipefail",
+              "    echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn on a heredoc without an interpreter that sets pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF",
+              "    set -euxo pipefail",
+              "    echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile

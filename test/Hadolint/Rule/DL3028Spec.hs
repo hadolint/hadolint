@@ -27,6 +27,25 @@ spec = do
         it "unpinned" $ do
           ruleCatches "DL3028" "RUN gem install bundler"
           onBuildRuleCatches "DL3028" "RUN gem install bundler"
+        it "unpinned after --no-document" $ do
+          ruleCatches "DL3028" "RUN gem install --no-document bundler"
+          onBuildRuleCatches "DL3028" "RUN gem install --no-document bundler"
+        it "unpinned after -N" $
+          ruleCatches "DL3028" "RUN gem install -N bundler"
+        it "unpinned after an option without a value" $ do
+          ruleCatches "DL3028" "RUN gem install --force bundler"
+          ruleCatches "DL3028" "RUN gem install -f bundler"
+          ruleCatches "DL3028" "RUN gem install --conservative bundler"
+          ruleCatches "DL3028" "RUN gem install --pre bundler"
+          ruleCatches "DL3028" "RUN gem install --no-ri bundler"
+          onBuildRuleCatches "DL3028" "RUN gem install --force bundler"
+        it "unpinned after an option with an equal sign" $ do
+          ruleCatches "DL3028" "RUN gem install --bindir=/usr/local/bin bundler"
+          onBuildRuleCatches "DL3028" "RUN gem install --bindir=/usr/local/bin bundler"
+        it "pinned after options" $ do
+          ruleCatchesNot "DL3028" "RUN gem install --force --bindir /usr/local/bin bundler:1"
+          ruleCatchesNot "DL3028" "RUN gem install -N --source https://example.com bundler:1"
+          onBuildRuleCatchesNot "DL3028" "RUN gem install --force --bindir /usr/local/bin bundler:1"
         it "pinned" $ do
           ruleCatchesNot "DL3028" "RUN gem install bundler:1"
           onBuildRuleCatchesNot "DL3028" "RUN gem install bundler:1"

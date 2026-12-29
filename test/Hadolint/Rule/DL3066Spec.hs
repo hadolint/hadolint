@@ -75,3 +75,7 @@ spec = do
     it "not ok: UID is a variable that isn't defined" $ do
       ruleCatches rule "ENV APP_UID=1000\nUSER $OTHER_UID"
       onBuildRuleCatches rule "ENV APP_UID=1000\nUSER $OTHER_UID"
+    it "not ok: unbraced UID variable extends an ARG name" $
+      ruleCatches rule "FROM scratch\nARG APP_UID\nUSER \"$APP_UID_OTHER\""
+    it "not ok: unbraced UID variable extends an ENV name" $
+      ruleCatches rule "FROM scratch\nENV APP_UID=1000\nUSER $APP_UID2"

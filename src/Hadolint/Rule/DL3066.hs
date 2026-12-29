@@ -65,8 +65,10 @@ uidIsDefinedArg (Acc _ _ args) u = any (`varInUid` u) args
   where
     varInUid :: Text.Text -> Text.Text -> Bool
     varInUid var uid =
-      (Text.pack "${" <> var <> Text.pack "}") `Text.isInfixOf` uid
-        || (Text.pack "$" <> var) `Text.isInfixOf` uid
+      ("${" <> var <> "}") `Text.isInfixOf` uid
+        || any ((== var) . Text.takeWhile isNameChar) (drop 1 (Text.splitOn "$" uid))
+
+    isNameChar c = c == '_' || Char.isLetter c || Char.generalCategory c == Char.DecimalNumber
 
 registerArg :: Text.Text -> Acc -> Acc
 registerArg arg Empty = Acc 0 Map.empty (Set.singleton arg)

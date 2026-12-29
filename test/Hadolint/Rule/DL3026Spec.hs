@@ -1,8 +1,10 @@
 module Hadolint.Rule.DL3026Spec (spec) where
 
 import Data.Default
+import Data.Foldable (toList)
 import Data.Text as Text
 import Hadolint (Configuration (..))
+import Hadolint.Rule (CheckFailure (..))
 import Helpers
 import Test.Hspec
 
@@ -137,3 +139,21 @@ spec = do
             ]
       let ?config = def { allowedRegistries = ["trusted.com"] }
        in assertChecks ( Text.unlines dockerFile ) ( failsWith 3 "DL3026" )
+
+    it "names the allowed registry in the error message" $ do
+      let dockerFile =
+            [ "FROM random.com/debian"
+            ]
+      let ?config = def { allowedRegistries = ["magic-repo.domain.com"] }
+      assertChecks (Text.unlines dockerFile) $ \checks ->
+        [message failure | failure <- toList checks, code failure == "DL3026"]
+          `shouldBe` ["Use only an allowed registry (magic-repo.domain.com) in the FROM image"]
+
+    it "names multiple allowed registries in the error message" $ do
+      let dockerFile =
+            [ "FROM random.com/debian"
+            ]
+      let ?config = def { allowedRegistries = ["trusted.com", "docker.io"] }
+      assertChecks (Text.unlines dockerFile) $ \checks ->
+        [message failure | failure <- toList checks, code failure == "DL3026"]
+          `shouldBe` ["Use only an allowed registry (docker.io, trusted.com) in the FROM image"]

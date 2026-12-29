@@ -44,5 +44,60 @@ gems shell =
     removeOptions [] = []
     removeOptions (x : xs)
       | x == "--" = removeOptions xs
+      | takesNoValue x = removeOptions xs
       | "-" `Text.isPrefixOf` x = removeOptions (drop 1 xs)
       | otherwise = x : removeOptions xs
+
+-- | Whether the argument after an option is not its value. Every other option
+-- is taken to have a value, so that a build flag such as
+-- @--use-system-libraries true@ is not mistaken for a gem.
+takesNoValue :: Text.Text -> Bool
+takesNoValue option =
+  "=" `Text.isInfixOf` option
+    || "--no-" `Text.isPrefixOf` option
+    || option `elem` optionsWithoutValue
+
+optionsWithoutValue :: [Text.Text]
+optionsWithoutValue =
+  [ "-b",
+    "-E",
+    "-f",
+    "-l",
+    "-N",
+    "-q",
+    "-r",
+    "-u",
+    "-V",
+    "-w",
+    "--backtrace",
+    "--both",
+    "--build-extension",
+    "--clear-sources",
+    "--conservative",
+    "--debug",
+    "--default",
+    "--development",
+    "--development-all",
+    "--env-shebang",
+    "--explain",
+    "--force",
+    "--format-executable",
+    "--ignore-dependencies",
+    "--install-plugin",
+    "--local",
+    "--lock",
+    "--minimal-deps",
+    "--norc",
+    "--post-install-message",
+    "--pre",
+    "--prerelease",
+    "--quiet",
+    "--remote",
+    "--silent",
+    "--suggestions",
+    "--update-sources",
+    "--user-install",
+    "--vendor",
+    "--verbose",
+    "--wrappers"
+  ]
