@@ -125,3 +125,9 @@ spec = do
       ruleCatches "DL3040" "RUN dnf -y install && rm -rf /var/cache/yum"
       onBuildRuleCatchesNot "DL3040" "RUN dnf -y install && rm -fr /var/cache/libdnf5"
       onBuildRuleCatches "DL3040" "RUN dnf -y install && rm /var/cache/libdnf5"
+
+    it "checks the dnf5 command" $ do
+      ruleCatches "DL3040" "RUN dnf5 install -y httpd-2.4.46"
+      ruleCatchesNot "DL3040" "RUN dnf5 install -y httpd-2.4.46 && dnf5 clean all"
+      onBuildRuleCatches "DL3040" "RUN dnf5 install -y httpd-2.4.46"
+      onBuildRuleCatchesNot "DL3040" "RUN dnf5 install -y httpd-2.4.46 && dnf5 clean all"

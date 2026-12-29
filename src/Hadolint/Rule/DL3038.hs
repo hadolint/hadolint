@@ -1,9 +1,8 @@
 module Hadolint.Rule.DL3038 (rule) where
 
 import Hadolint.Rule
-import qualified Hadolint.Shell as Shell
+import Hadolint.Shell qualified as Shell
 import Language.Docker.Syntax
-
 
 rule :: Rule Shell.ParsedShell
 rule = dl3038 <> onbuild dl3038
@@ -22,5 +21,5 @@ dl3038 = simpleRule code severity message check
     forgotDnfYesOption cmd = isDnfInstall cmd && not (hasYesOption cmd)
     isDnfInstall = Shell.cmdsHaveArgs dnfCmds ["install", "groupinstall", "localinstall"]
     hasYesOption = Shell.hasAnyFlag ["y", "assumeyes"]
-    dnfCmds = ["dnf", "microdnf"]
+    dnfCmds = ["dnf", "dnf5", "microdnf"]
 {-# INLINEABLE dl3038 #-}

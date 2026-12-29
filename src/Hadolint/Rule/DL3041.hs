@@ -42,7 +42,7 @@ dl3041 = customRule check (emptyState Empty)
 {-# INLINEABLE dl3041 #-}
 
 dnfCmds :: [Text.Text]
-dnfCmds = ["dnf", "microdnf"]
+dnfCmds = ["dnf", "dnf5", "microdnf"]
 
 dnfPackages :: Shell.ParsedShell -> [Text.Text]
 dnfPackages args =

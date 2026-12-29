@@ -147,3 +147,9 @@ spec = do
     it "not ok without version after an attached flag value" $ do
       ruleCatches "DL3041" "RUN dnf install -y -d1 nginx"
       onBuildRuleCatches "DL3041" "RUN dnf install -y -d1 nginx"
+
+    it "checks the dnf5 command" $ do
+      ruleCatches "DL3041" "RUN dnf5 install -y httpd"
+      ruleCatchesNot "DL3041" "RUN dnf5 install -y httpd-2.4.46"
+      onBuildRuleCatches "DL3041" "RUN dnf5 install -y httpd"
+      onBuildRuleCatchesNot "DL3041" "RUN dnf5 install -y httpd-2.4.46"
