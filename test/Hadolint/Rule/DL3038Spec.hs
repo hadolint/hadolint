@@ -4,7 +4,6 @@ import Data.Default
 import Helpers
 import Test.Hspec
 
-
 spec :: SpecWith ()
 spec = do
   let ?config = def
@@ -22,3 +21,9 @@ spec = do
       onBuildRuleCatchesNot "DL3038" "RUN dnf install -y httpd-2.4.24 && dnf clean all"
       onBuildRuleCatchesNot "DL3038" "RUN microdnf install -y httpd-2.4.24 && microdnf clean all"
       onBuildRuleCatchesNot "DL3038" "RUN notdnf install httpd"
+
+    it "checks the dnf5 command" $ do
+      ruleCatches "DL3038" "RUN dnf5 install httpd-2.4.46"
+      ruleCatchesNot "DL3038" "RUN dnf5 install -y httpd-2.4.46"
+      onBuildRuleCatches "DL3038" "RUN dnf5 install httpd-2.4.46"
+      onBuildRuleCatchesNot "DL3038" "RUN dnf5 install -y httpd-2.4.46"

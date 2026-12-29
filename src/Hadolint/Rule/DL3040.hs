@@ -39,6 +39,6 @@ dl3040 = simpleRule code severity message check
         || Shell.isRecursiveRemoval
           ["/var/cache/libdnf5", "/var/cache/libdnf5/", "/var/cache/libdnf5/*", "/var/cache/libdnf5*"]
           args
-    dnfCmds = ["dnf", "microdnf"]
+    dnfCmds = ["dnf", "dnf5", "microdnf"]
     installCmds = ["install", "in", "upgrade", "up", "upgrade-minimal", "up-min", "reinstall", "rei"]
 {-# INLINEABLE dl3040 #-}
