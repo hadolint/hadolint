@@ -2,8 +2,8 @@ module Hadolint.Shell where
 
 import Control.Monad.Writer (Writer, execWriter, tell)
 import Data.Functor.Identity (runIdentity)
-import Data.List (findIndex, isInfixOf)
-import Data.Maybe (fromMaybe, listToMaybe, mapMaybe)
+import Data.List (find, findIndex, isInfixOf)
+import Data.Maybe (fromMaybe, mapMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -113,7 +113,15 @@ shellcheck (ShellOpts sh env) (ParsedShell txt _ _) =
         1091 -- requires a directive (shell comment) that can't be expressed in a Dockerfile
       ]
 
-    extractShell s = fromMaybe "" (listToMaybe . Text.words $ s)
+    -- The shell may be started by another program, e.g. `conda run -n env
+    -- /bin/bash -c`. Then the script is for the first shell in the arguments.
+    extractShell s =
+      case Text.words s of
+        [] -> ""
+        command : args
+          | isShell command -> command
+          | otherwise -> fromMaybe command (find isShell args)
+    isShell command = shellBasename command `elem` ["bash", "sh", "dash", "ash", "ksh"]
     -- Docker accepts names that a shell does not, e.g. `ENV ARCH_${TARGETARCH}=x`.
     -- Exporting those would make ShellCheck complain about this generated line.
     printVars = Text.unlines . Set.toList $ Set.map (\v -> "export " <> v <> "=1") shellVars
@@ -140,8 +148,8 @@ heredocShell :: Text.Text -> Maybe (Text.Text, Text.Text)
 heredocShell txt =
   case Text.lines txt of
     (first : rest)
-      | not (null rest)
-      , shell `elem` heredocShells ->
+      | not (null rest),
+        shell `elem` heredocShells ->
           Just (shell, Text.unlines rest)
       where
         shell = shellBasename (Text.strip first)
@@ -232,15 +240,15 @@ enablesPipefail line =
     -- @-euxo@ -> @""@ (the name is the next argument);
     -- @-opipefail@ -> @"pipefail"@.
     oOption f
-      | "-" `Text.isPrefixOf` f
-      , not ("--" `Text.isPrefixOf` f)
-      , Text.length f > 2
-      , Text.any (== 'o') (Text.drop 1 f) =
+      | "-" `Text.isPrefixOf` f,
+        not ("--" `Text.isPrefixOf` f),
+        Text.length f > 2,
+        Text.any (== 'o') (Text.drop 1 f) =
           Just (Text.drop 1 (Text.dropWhile (/= 'o') f))
       | otherwise = Nothing
 
-
 data Quote = None | Single | Double
+
 -- | Whether a line contains a pipeline operator: a @|@ outside quotes that
 -- is not part of @||@. A @#@ outside quotes starts a comment, so a @|@
 -- after one does not count.
