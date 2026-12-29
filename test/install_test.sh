@@ -59,7 +59,8 @@ run_install "$home" "$tmp/other:$home/bin:$home/.local/bin:$tmp/tools" 2>/dev/nu
 # 2b. a default directory that is not in PATH is skipped
 rm "$home/.local/bin/hadolint"
 run_install "$home" "$home/bin:$tmp/tools" 2>/dev/null
-[ -x "$home/bin/hadolint" ] && [ ! -e "$home/.local/bin/hadolint" ] || { echo "FAIL: not-in-PATH dir used"; exit 1; }
+[ -x "$home/bin/hadolint" ] || { echo "FAIL: PATH dir not used"; exit 1; }
+[ ! -e "$home/.local/bin/hadolint" ] || { echo "FAIL: not-in-PATH dir used"; exit 1; }
 
 # 3. no usable default directory is an error
 if run_install "$home" "$tmp/tools" 2>"$tmp/err"; then
