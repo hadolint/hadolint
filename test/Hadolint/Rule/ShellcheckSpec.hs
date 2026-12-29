@@ -2,6 +2,7 @@ module Hadolint.Rule.ShellcheckSpec (spec) where
 
 import Data.Default
 import Data.Text as Text
+import Hadolint.Rule (RuleCode)
 import Helpers
 import Test.Hspec
 
@@ -13,6 +14,16 @@ spec = do
     it "runs shellcheck on RUN instructions" $ do
       assertChecks "RUN echo $MISSING_QUOTES" failsShellcheck
       assertOnBuildChecks "RUN echo $MISSING_QUOTES" failsShellcheck
+
+    it "reports every distinct finding of a RUN instruction once" $
+      let dockerFile = "RUN echo $FOO; echo $BAR; cd /x; echo `date`"
+          reportsAll checks =
+            mapM_
+              (\code -> failsWith 1 code checks)
+              (["SC2086", "SC2164", "SC2006", "SC2046"] :: [RuleCode])
+       in do
+            assertChecks dockerFile reportsAll
+            assertOnBuildChecks dockerFile reportsAll
 
     it "not warns on valid scripts" $ do
       assertChecks "RUN echo foo" passesShellcheck

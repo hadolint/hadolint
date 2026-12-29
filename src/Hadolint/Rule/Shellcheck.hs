@@ -1,5 +1,6 @@
 module Hadolint.Rule.Shellcheck (rule) where
 
+import Data.List (nub)
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import qualified Data.Text as Text
@@ -46,7 +47,7 @@ scrule = customRule check (emptyState Empty)
     getFailures line args s = foldArguments (runShellCheck line (opts s)) args
 
     runShellCheck line options script =
-      Set.fromList
+      nub
         [ toFailure line c
           | c <- Shell.shellcheck options script
         ]
