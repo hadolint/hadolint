@@ -29,22 +29,23 @@ goPackageCommand args
 runGoPackage :: Shell.ParsedShell -> [Text.Text]
 runGoPackage args =
   [ arg
-    | cmd <- Shell.presentCommands args,
-      Shell.cmdsHaveArgs ["go"] ["run"] cmd,
-      (idx, arg) <- enum $ withoutOptions (Shell.getArgs cmd),
-      arg /= "run" && idx <= 1  -- everything after the package name is an argument to the go program
+  | cmd <- Shell.presentCommands args,
+    Shell.cmdsHaveArgs ["go"] ["run"] cmd,
+    (idx, arg) <- enum $ withoutOptions (Shell.getArgs cmd),
+    arg /= "run" && idx <= 1, -- everything after the package name is an argument to the go program
+    not (".go" `Text.isSuffixOf` arg) -- `go run` takes these as source files, not as packages
   ]
   where
     enum :: [Text.Text] -> [(Integer, Text.Text)]
-    enum = zip [0..]
+    enum = zip [0 ..]
 
 getGoPackage :: Shell.ParsedShell -> [Text.Text]
 getGoPackage args =
   [ arg
-    | cmd <- Shell.presentCommands args,
-      Shell.cmdsHaveArgs ["go"] ["install", "get"] cmd,
-      arg <- withoutOptions (Shell.getArgs cmd),
-      arg `notElem` ["install", "get", "tool"]
+  | cmd <- Shell.presentCommands args,
+    Shell.cmdsHaveArgs ["go"] ["install", "get"] cmd,
+    arg <- withoutOptions (Shell.getArgs cmd),
+    arg `notElem` ["install", "get", "tool"]
   ]
 
 -- | The arguments that are neither an option nor the value of one.
@@ -93,12 +94,13 @@ isTagsVersion package =
   or [("@" <> tag) `Text.isSuffixOf` package | tag <- ["latest", "none"]]
 
 isLocalPath :: Text.Text -> Bool
-isLocalPath p = p == "."
-  || "/" `Text.isPrefixOf` p
-  || "." `Text.isPrefixOf` p
+isLocalPath p =
+  p == "."
+    || "/" `Text.isPrefixOf` p
+    || "." `Text.isPrefixOf` p
 
 checkGoPackageVersion :: Text.Text -> Bool
 checkGoPackageVersion package =
   isLocalPath package
     || hasVersionSymbol package
-    && not (isTagsVersion package)
+      && not (isTagsVersion package)

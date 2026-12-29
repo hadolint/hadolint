@@ -111,3 +111,11 @@ spec = do
         onBuildRuleCatches "DL3062" "RUN go run -tags netgo example.com/pkg foobar"
         ruleCatches "DL3062" "RUN go run -exec ./wrapper example.com/pkg"
         onBuildRuleCatches "DL3062" "RUN go run -exec ./wrapper example.com/pkg"
+      it "go run source files" $ do
+        ruleCatchesNot "DL3062" "RUN go run main.go"
+        onBuildRuleCatchesNot "DL3062" "RUN go run main.go"
+        ruleCatchesNot "DL3062" "RUN go run -tags netgo build/main.go foobar"
+        onBuildRuleCatchesNot "DL3062" "RUN go run -tags netgo build/main.go foobar"
+      it "go install of a module named like a source file" $ do
+        ruleCatches "DL3062" "RUN go install github.com/nats-io/nats.go"
+        onBuildRuleCatches "DL3062" "RUN go install github.com/nats-io/nats.go"
