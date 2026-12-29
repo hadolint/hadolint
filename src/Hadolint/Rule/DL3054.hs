@@ -4,7 +4,7 @@ import Data.Either
 import qualified Data.Map as Map
 import qualified Data.Text as Text
 import Distribution.Parsec
-import Distribution.SPDX.Extra
+import Distribution.SPDX (LicenseId)
 import Hadolint.Rule
 import Language.Docker.Syntax
 
