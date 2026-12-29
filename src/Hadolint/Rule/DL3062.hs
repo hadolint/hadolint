@@ -31,7 +31,7 @@ runGoPackage args =
   [ arg
     | cmd <- Shell.presentCommands args,
       Shell.cmdsHaveArgs ["go"] ["run"] cmd,
-      (idx, arg) <- enum $ Shell.getArgsNoFlags cmd,
+      (idx, arg) <- enum $ withoutOptions (Shell.getArgs cmd),
       arg /= "run" && idx <= 1  -- everything after the package name is an argument to the go program
   ]
   where
@@ -43,8 +43,46 @@ getGoPackage args =
   [ arg
     | cmd <- Shell.presentCommands args,
       Shell.cmdsHaveArgs ["go"] ["install", "get"] cmd,
-      arg <- Shell.getArgsNoFlags cmd,
+      arg <- withoutOptions (Shell.getArgs cmd),
       arg `notElem` ["install", "get", "tool"]
+  ]
+
+-- | The arguments that are neither an option nor the value of one.
+withoutOptions :: [Text.Text] -> [Text.Text]
+withoutOptions [] = []
+withoutOptions (x : xs)
+  | takesValue x = withoutOptions (drop 1 xs)
+  | "-" `Text.isPrefixOf` x = withoutOptions xs
+  | otherwise = x : withoutOptions xs
+
+-- | Whether the argument after an option is its value. Go options have one or
+-- two dashes. With an equal sign, the value is part of the option.
+takesValue :: Text.Text -> Bool
+takesValue option =
+  "-" `Text.isPrefixOf` option
+    && Text.dropWhile (== '-') option `elem` optionsWithValue
+
+optionsWithValue :: [Text.Text]
+optionsWithValue =
+  [ "C",
+    "asmflags",
+    "buildmode",
+    "compiler",
+    "covermode",
+    "coverpkg",
+    "exec",
+    "gccgoflags",
+    "gcflags",
+    "installsuffix",
+    "ldflags",
+    "mod",
+    "modfile",
+    "overlay",
+    "p",
+    "pgo",
+    "pkgdir",
+    "tags",
+    "toolexec"
   ]
 
 hasVersionSymbol :: Text.Text -> Bool
