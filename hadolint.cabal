@@ -159,7 +159,7 @@ library
     , foldl                 >=1.4.18   && <1.5
     , HsYAML                >=0.2.1.6  && <0.3
     , language-docker       >=16.0.1   && <17
-    , megaparsec            >=9.0.0    && <9.9
+    , megaparsec            >=9.7.0    && <9.9  || >=10.0.1 && <10.1
     , mtl                   >=2.3.1    && <2.4
     , network-uri           >=2.6.4    && <2.7
     , optparse-applicative  >=0.18.1   && <0.20
@@ -210,7 +210,7 @@ executable hadolint
     , data-default          >=0.8.0  && <0.9
     , hadolint
     , language-docker
-    , megaparsec            >=9.7.0  && <9.9
+    , megaparsec            >=9.7.0  && <9.9  || >=10.0.1 && <10.1
     , optparse-applicative  >=0.19.0 && <0.20
     , prettyprinter         >=1.7.1  && <1.8
     , text                  >=2.1.2  && <2.2
