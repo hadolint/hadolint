@@ -194,6 +194,13 @@ spec = do
             assertChecks dockerFile passesShellcheck
             assertOnBuildChecks dockerFile passesShellcheck
 
+    it "Finds the shell that another program starts" $ do
+      let conda sh = "SHELL [\"/opt/conda/condabin/conda\", \"run\", \"-n\", \"tuna\", \"" <> sh <> "\", \"-c\"]"
+          dockerFile sh = Text.unlines ["FROM continuumio/miniconda3:4.12.0", conda sh, "RUN [[ -n \"$HOME\" ]] && echo yes"]
+      assertChecks (dockerFile "/bin/bash") passesShellcheck
+      assertChecks (dockerFile "/bin/sh") $ failsWith 1 "SC3010"
+      assertChecks (dockerFile "/bin/sh") $ failsWith 0 "SC1008"
+
     it "Respects shell pragma" $
       let dockerFile =
             Text.unlines
