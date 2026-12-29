@@ -104,9 +104,43 @@ installFilter :: Shell.Command -> [Text.Text]
 installFilter cmd =
   [ arg
     | Shell.cmdHasArgs "yum" ["install"] cmd,
-      arg <- Shell.getArgsNoFlags cmd,
+      arg <- Shell.getArgsNoFlags (Shell.dropFlagArg flagsWithValue cmd),
       arg /= "install",
       arg /= "module"
+  ]
+
+-- | yum options that take a value as a separate argument, which must not be
+-- mistaken for a package (e.g. @--enablerepo epel@).
+flagsWithValue :: [Text.Text]
+flagsWithValue =
+  [ "c",
+    "color",
+    "comment",
+    "config",
+    "d",
+    "debuglevel",
+    "destdir",
+    "disableexcludes",
+    "disableincludes",
+    "disableplugin",
+    "disablerepo",
+    "downloaddir",
+    "e",
+    "enableplugin",
+    "enablerepo",
+    "errorlevel",
+    "exclude",
+    "forcearch",
+    "installroot",
+    "R",
+    "randomwait",
+    "releasever",
+    "repo",
+    "repofrompath",
+    "repoid",
+    "rpmverbosity",
+    "setopt",
+    "x"
   ]
 
 registerEnvs :: Pairs -> Acc -> Acc

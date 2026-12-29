@@ -122,3 +122,12 @@ spec = do
     it "not ok without version after an attached flag value" $ do
       ruleCatches "DL3018" "RUN apk add -t.deps curl"
       onBuildRuleCatches "DL3018" "RUN apk add -t.deps curl"
+    it "ok when an option value is a separate argument" $ do
+      ruleCatchesNot "DL3018" "RUN apk add --arch x86_64 curl=8.0"
+      ruleCatchesNot "DL3018" "RUN apk --root /mnt add --keys-dir /etc/apk/keys curl=8.0"
+      ruleCatchesNot "DL3018" "RUN apk add --timeout 60 -p /mnt curl=8.0"
+      onBuildRuleCatchesNot "DL3018" "RUN apk add --arch x86_64 curl=8.0"
+    it "not ok without version after an option value" $ do
+      ruleCatches "DL3018" "RUN apk add --arch x86_64 curl"
+      ruleCatches "DL3018" "RUN apk add -p/mnt curl"
+      onBuildRuleCatches "DL3018" "RUN apk add --arch x86_64 curl"

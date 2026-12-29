@@ -37,8 +37,29 @@ apkAddPackages args =
   [ arg
   | cmd <- Shell.presentCommands args,
     Shell.cmdHasArgs "apk" ["add"] cmd,
-    arg <- Shell.getArgsNoFlags (dropTarget cmd),
+    arg <- Shell.getArgsNoFlags (Shell.dropFlagArg flagsWithValue cmd),
     arg /= "add"
   ]
-  where
-    dropTarget = Shell.dropFlagArg ["t", "virtual", "repository", "X"]
+
+-- | apk options that take a value as a separate argument, which must not be
+-- mistaken for a package (e.g. @--arch x86_64@).
+flagsWithValue :: [Text.Text]
+flagsWithValue =
+  [ "arch",
+    "cache-dir",
+    "cache-max-age",
+    "keys-dir",
+    "p",
+    "preupgrade-depends",
+    "progress-fd",
+    "repositories-file",
+    "repository",
+    "repository-config",
+    "root",
+    "t",
+    "timeout",
+    "uvol-manager",
+    "virtual",
+    "wait",
+    "X"
+  ]

@@ -28,3 +28,12 @@ spec = do
       onBuildRuleCatchesNot "DL3037" "RUN zypper install -y tomcat\\<=9.0 && zypper clean"
       onBuildRuleCatchesNot "DL3037" "RUN zypper install -y tomcat\\<9.0 && zypper clean"
       onBuildRuleCatchesNot "DL3037" "RUN zypper install -y tomcat-9.0.39-1.rpm && zypper clean"
+    it "ok when an option value is a separate argument" $ do
+      ruleCatchesNot "DL3037" "RUN zypper install -y --repo oss nginx=1.21.5"
+      ruleCatchesNot "DL3037" "RUN zypper install -y -t package --from oss nginx=1.21.5"
+      ruleCatchesNot "DL3037" "RUN zypper --root /mnt install -y nginx=1.21.5"
+      onBuildRuleCatchesNot "DL3037" "RUN zypper install -y --repo oss nginx=1.21.5"
+    it "not ok without version after an option value" $ do
+      ruleCatches "DL3037" "RUN zypper install -y --repo oss nginx"
+      ruleCatches "DL3037" "RUN zypper install -y -tpackage nginx"
+      onBuildRuleCatches "DL3037" "RUN zypper install -y --repo oss nginx"
