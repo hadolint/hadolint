@@ -5,7 +5,6 @@ import Data.Text as Text
 import Helpers
 import Test.Hspec
 
-
 spec :: SpecWith ()
 spec = do
   let ?config = def
@@ -294,6 +293,16 @@ spec = do
             [ "FROM scratch",
               "RUN <<EOF",
               "#!/usr/bin/env -S bash -e",
+              "set -euxo pipefail",
+              "echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on a heredoc with env variables in the shebang that sets pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF",
+              "#!/usr/bin/env -S BASH_ENV=/dev/null bash",
               "set -euxo pipefail",
               "echo 123 | cat",
               "EOF"

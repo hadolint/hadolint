@@ -1,6 +1,7 @@
 module Hadolint.Rule.ShellcheckSpec (spec) where
 
 import Data.Default
+import Data.Foldable (forM_)
 import Data.Text as Text
 import Hadolint.Rule (RuleCode)
 import Helpers
@@ -345,6 +346,25 @@ spec = do
                 "EOF"
               ]
        in assertChecks dockerFile (failsWithSome "SC3010")
+    it "Checks a heredoc with any spelling of a shell in the shebang" $
+      let dockerFile shebang =
+            Text.unlines ["FROM scratch", "RUN <<EOF", shebang, "echo $HOME", "EOF"]
+       in forM_
+            ( [ "#!/bin/bash -e",
+                "#! /bin/bash",
+                "#!/usr/bin/bash",
+                "#!/bin/dash",
+                "#!/usr/bin/env -S bash -e"
+              ] ::
+                [Text]
+            )
+            (\shebang -> assertChecks (dockerFile shebang) (failsWithSome "SC2086"))
+    it "Doesn't check a heredoc with a shebang for another program" $
+      let dockerFile shebang =
+            Text.unlines ["FROM scratch", "RUN <<EOF", shebang, "echo $HOME", "EOF"]
+       in forM_
+            (["#!/usr/bin/env python3", "#!/bin/zsh"] :: [Text])
+            (\shebang -> assertChecks (dockerFile shebang) passesShellcheck)
     it "Still checks a heredoc without an interpreter as sh" $
       let dockerFile =
             Text.unlines
