@@ -4,7 +4,7 @@ import Data.Either
 import qualified Data.Map as Map
 import qualified Data.Text as Text
 import Distribution.Parsec
-import Distribution.SPDX (LicenseId)
+import Distribution.SPDX (LicenseExpression)
 import Hadolint.Rule
 import Language.Docker.Syntax
 
@@ -28,5 +28,5 @@ getBadLicenseLabels :: LabelName -> Pairs -> Pairs
 getBadLicenseLabels lbl pairs =
     [ (l, v) | (l, v) <- pairs,
                l == lbl,
-               isLeft (eitherParsec (Text.unpack v) :: Either String LicenseId)
+               isLeft (eitherParsec (Text.unpack v) :: Either String LicenseExpression)
     ]

@@ -439,7 +439,7 @@ The value of a label can be either of `text`, `url`, `semver`, `hash` or
 | semver  | A [semantic version][semver]                       |
 | url     | A URI as described in [RFC 3986][rfc3986]          |
 | hash    | Either a short or a long [Git hash][githash]       |
-| spdx    | An [SPDX license identifier][spdxid]               |
+| spdx    | An [SPDX license expression][spdxexpr]             |
 | email   | An email address conforming to [RFC 5322][rfc5322] |
 
 By default, Hadolint ignores any label that is not specified in the label schema. To
@@ -761,5 +761,5 @@ cabal test
 [semver]: https://semver.org/
 [rfc3986]: https://www.ietf.org/rfc/rfc3986.txt
 [githash]: https://git-scm.com/book/en/v2/Git-Tools-Revision-Selection
-[spdxid]: https://spdx.org/licenses/
+[spdxexpr]: https://spdx.github.io/spdx-spec/v2.3/SPDX-license-expressions/
 [rfc5322]: https://www.ietf.org/rfc/rfc5322.txt
