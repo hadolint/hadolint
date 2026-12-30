@@ -23,6 +23,20 @@ spec = do
     it "not ok with clean before install" $ do
       ruleCatches "DL3060" "RUN yarn cache clean && yarn install foo"
 
+    it "ok with clean before install on a Yarn cache mount" $ do
+      let line = "RUN --mount=type=cache,target=/root/.cache/yarn yarn cache clean && yarn install"
+      ruleCatchesNot "DL3060" line
+      onBuildRuleCatchesNot "DL3060" line
+      ruleCatchesNot "DL3060" "RUN --mount=type=tmpfs,target=/home/node/.yarn/berry/ yarn cache clean && yarn install"
+
+    it "ok with a mount at the Yarn Berry cache subdirectory" $
+      ruleCatchesNot "DL3060" "RUN --mount=type=cache,target=/home/node/.yarn/berry/cache yarn install"
+
+    it "not ok with clean before install on an unrelated mount" $ do
+      ruleCatches "DL3060" "RUN --mount=type=cache,target=/root/.cache/yarn-old yarn cache clean && yarn install"
+      ruleCatches "DL3060" "RUN --mount=type=tmpfs,target=/root/not.yarn/berry yarn cache clean && yarn install"
+      ruleCatches "DL3060" "RUN --mount=type=cache,target=/tmp/other yarn cache clean && yarn install"
+
     it "ok when cache mount is used" $
       let line = "RUN --mount=type=cache,target=/root/.cache/yarn yarn install foobar"
       in do

@@ -30,14 +30,11 @@ dl3060 = veryCustomRule check (emptyState Empty) markFailures
     check line st (From from) =
       st |> modify (rememberStage line from)
     check line st (Run (RunArgs args flags))
+      | hasYarnCacheMount flags = st
       | foldArguments (Shell.anyCommands yarnInstall) args
-          && foldArguments (Shell.noCommands yarnCacheClean) args
-          && not (hasYarnCacheMount flags) =
-        st |> modify (rememberLine line)
-    check line st (Run (RunArgs args _))
-      | foldArguments (Shell.anyCommands yarnInstall) args
-          && foldArguments (Shell.anyCommands yarnCacheClean) args
-          && foldArguments isCleanBeforeInstall args =
+          && ( foldArguments (Shell.noCommands yarnCacheClean) args
+                 || foldArguments isCleanBeforeInstall args
+             ) =
         st |> modify (rememberLine line)
       | otherwise = st
     check _ st _ = st
@@ -69,9 +66,11 @@ rememberLine line (Acc from stages o) = Acc from stages (Map.insert line from o)
 -- corepack and `packageManager` in package.json), so a mount of either
 -- directory is accepted for any `yarn install`.
 hasYarnCacheMount :: RunFlags -> Bool
-hasYarnCacheMount flags =
-  Utils.hasCacheOrTmpfsMountWith ".cache/yarn" flags
-    || Utils.hasCacheOrTmpfsMountWith ".yarn/berry" flags
+hasYarnCacheMount = Utils.hasCacheOrTmpfsMountMatching isYarnCache
+  where
+    isYarnCache target =
+      let path = "/" <> target <> "/"
+       in "/.cache/yarn/" `Text.isInfixOf` path || "/.yarn/berry/" `Text.isInfixOf` path
 
 yarnInstall :: Shell.Command -> Bool
 yarnInstall = Shell.cmdHasArgs "yarn" ["install"]

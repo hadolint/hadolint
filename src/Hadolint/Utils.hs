@@ -1,24 +1,26 @@
 module Hadolint.Utils
   ( hasCacheOrTmpfsMount,
-    hasCacheOrTmpfsMountWith
+    hasCacheOrTmpfsMountWith,
+    hasCacheOrTmpfsMountMatching
   )
 where
 
-import qualified Data.Text as Text
 import qualified Data.Set as Set
+import qualified Data.Text as Text
 import Language.Docker.Syntax
 
 
 -- Returns true if the given RunFlags contain a mount of type cache or tmpfs at
 -- a location that contains the path fragment `frag`.
 hasCacheOrTmpfsMountWith :: Text.Text -> RunFlags -> Bool
-hasCacheOrTmpfsMountWith frag RunFlags { mount } =
-  not ( null $ Set.filter (isCacheOrTmpfsMountWith frag) mount)
+hasCacheOrTmpfsMountWith frag = hasCacheOrTmpfsMountMatching (Text.isInfixOf frag)
 
-isCacheOrTmpfsMountWith :: Text.Text -> RunMount -> Bool
-isCacheOrTmpfsMountWith frag (CacheMount CacheOpts {cTarget = TargetPath {unTargetPath = t}}) = frag `Text.isInfixOf` t
-isCacheOrTmpfsMountWith frag (TmpfsMount TmpOpts {tTarget = TargetPath {unTargetPath = t}}) = frag `Text.isInfixOf` t
-isCacheOrTmpfsMountWith _ _ = False
+hasCacheOrTmpfsMountMatching :: (Text.Text -> Bool) -> RunFlags -> Bool
+hasCacheOrTmpfsMountMatching matches RunFlags { mount } = any check mount
+  where
+    check (CacheMount CacheOpts {cTarget = TargetPath t}) = matches t
+    check (TmpfsMount TmpOpts {tTarget = TargetPath t}) = matches t
+    check _ = False
 
 -- Returns true if the given RunFlags contain a mount of type cache or tmpfs
 hasCacheOrTmpfsMount :: RunFlags -> Bool
