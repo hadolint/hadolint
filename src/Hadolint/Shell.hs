@@ -466,7 +466,7 @@ withoutChanged script vars
     assigned = map Text.pack (extractTokensWith assignment script)
     assignment (T_Assignment _ _ name _ _) = Just name
     assignment (T_ForIn _ name _ _) = Just name
-    assignment token@(T_DollarBraced {})
+    assignment token@T_DollarBraced {}
       -- \${name:=word} and ${name=word}
       | (name, modifier) <- span isNameChar (drop 2 (concat (simplify token))),
         take 1 modifier == "=" || take 2 modifier == ":=" =
