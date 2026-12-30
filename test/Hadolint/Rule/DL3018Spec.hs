@@ -131,3 +131,11 @@ spec = do
       ruleCatches "DL3018" "RUN apk add --arch x86_64 curl"
       ruleCatches "DL3018" "RUN apk add -p/mnt curl"
       onBuildRuleCatches "DL3018" "RUN apk add --arch x86_64 curl"
+    it "ok with a conflict constraint and a pinned package" $ do
+      ruleCatchesNot "DL3018" "RUN apk add !pyc"
+      ruleCatchesNot "DL3018" "RUN apk add --no-cache !pyc python3=3.11.3-r11"
+      onBuildRuleCatchesNot "DL3018" "RUN apk add !pyc python3=3.11.3-r11"
+    it "still checks unpinned packages alongside conflicts" $ do
+      ruleCatches "DL3018" "RUN apk add !pyc python3"
+      ruleCatches "DL3018" "RUN apk add curl !docs"
+      onBuildRuleCatches "DL3018" "RUN apk add !pyc python3"
