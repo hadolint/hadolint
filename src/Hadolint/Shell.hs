@@ -143,7 +143,8 @@ heredocShells = ["bash", "sh", "dash", "ash", "zsh", "ksh"]
 -- exactly a shell name (optionally as an absolute path); a first line
 -- carrying arguments (e.g. @bash -e setup.sh@ as the first line of a plain
 -- heredoc body) is a command in the body, not an interpreter line, and is
--- left alone.
+-- left alone. A heredoc that starts with a shebang (e.g. @#!/bin/bash@ or
+-- @#!/usr/bin/env bash@) is run by the shell in the shebang.
 heredocShell :: Text.Text -> Maybe (Text.Text, Text.Text)
 heredocShell txt =
   case Text.lines txt of
@@ -152,8 +153,17 @@ heredocShell txt =
         shell `elem` heredocShells ->
           Just (shell, Text.unlines rest)
       where
-        shell = shellBasename (Text.strip first)
+        shell = shellBasename (interpreter first)
     _ -> Nothing
+  where
+    interpreter line =
+      case Text.words <$> Text.stripPrefix "#!" line of
+        Just (command : args)
+          | shellBasename command == "env" -> fromMaybe "" (find isCommand args)
+          | otherwise -> command
+        _ -> Text.strip line
+    -- Skip the options of env, e.g. @-S@.
+    isCommand = not . Text.isPrefixOf "-"
 
 -- | The shell ShellCheck should check a heredoc body as, given the
 -- interpreter the heredoc is fed to. @zsh@ is deliberately excluded:

@@ -313,6 +313,38 @@ spec = do
                 "EOF"
               ]
        in assertChecks dockerFile (failsWithSome "SC3010")
+    -- A heredoc is run by the shell in its shebang (#806).
+    it "Checks a heredoc with a bash shebang as bash" $
+      let dockerFile =
+            Text.unlines
+              [ "FROM scratch",
+                "RUN <<EOF",
+                "#!/bin/bash",
+                "[[ -n \"$HOME\" ]] && echo 123 | cat",
+                "EOF"
+              ]
+       in assertChecks dockerFile passesShellcheck
+    it "Checks a heredoc with an env bash shebang as bash" $
+      let dockerFile =
+            Text.unlines
+              [ "FROM scratch",
+                "RUN <<EOF",
+                "#!/usr/bin/env bash",
+                "[[ -n \"$HOME\" ]] && echo 123 | cat",
+                "EOF"
+              ]
+       in assertChecks dockerFile passesShellcheck
+    it "Checks a heredoc with an sh shebang as sh" $
+      let dockerFile =
+            Text.unlines
+              [ "FROM scratch",
+                "SHELL [\"/bin/bash\", \"-c\"]",
+                "RUN <<EOF",
+                "#!/bin/sh",
+                "[[ -n \"$HOME\" ]] && echo 123 | cat",
+                "EOF"
+              ]
+       in assertChecks dockerFile (failsWithSome "SC3010")
     it "Still checks a heredoc without an interpreter as sh" $
       let dockerFile =
             Text.unlines

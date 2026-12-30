@@ -268,6 +268,56 @@ spec = do
               "EOF"
             ]
        in ruleCatches "DL4006" $ Text.unlines dockerFile
+    -- A heredoc is run by the shell in its shebang (#806).
+    it "don't warn on a heredoc with shell options in the shebang that sets pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF",
+              "#!/bin/bash -e",
+              "set -euxo pipefail",
+              "echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on a heredoc with an env bash shebang that sets pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF",
+              "#!/usr/bin/env bash",
+              "set -euxo pipefail",
+              "echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on a heredoc with env options in the shebang that sets pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF",
+              "#!/usr/bin/env -S bash -e",
+              "set -euxo pipefail",
+              "echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "warn on a heredoc with a bash shebang that does not set pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF",
+              "#!/bin/bash",
+              "echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn on a heredoc with an sh shebang that sets pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN <<EOF",
+              "#!/bin/sh",
+              "set -euxo pipefail",
+              "echo 123 | cat",
+              "EOF"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
     it "warn on a heredoc without an interpreter that sets pipefail" $
       let dockerFile =
             [ "FROM scratch",
