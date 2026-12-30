@@ -23,14 +23,15 @@ rule = customRule check (emptyState Set.empty)
               -- When the image being used is a previously defined FROM alias,
               -- then we can safely ignore that the image is not tagged. Otherwise
               -- we marked it as a failure
-              if isPreviousStage (dropQuotes i) (state st)
+              if isPreviousStage (Text.toLower (dropQuotes i)) (state st)
                 then newState
                 else newState |> addFail (CheckFailure {..})
             _ -> newState
     check _ st _ = st
 {-# INLINEABLE rule #-}
 
--- | Whether the image refers to a previously defined stage. An image that
+-- | Whether the image refers to a previously defined stage, given both in lower
+-- case because Docker ignores the case of stage names. An image that
 -- starts with a variable can't be resolved, so it is assumed to be one.
 -- Variables elsewhere in the name (e.g. @base-${TARGETARCH}@) are treated as
 -- wildcards and matched against the known stage aliases.
@@ -70,5 +71,5 @@ matchesLiterals (first : rest) t =
           | otherwise -> go lits (Text.drop (Text.length lit) match)
 
 insertFromAlias :: BaseImage -> Set.Set Text -> Set.Set Text
-insertFromAlias BaseImage {alias = Just a} st = st |> Set.insert (unImageAlias a)
+insertFromAlias BaseImage {alias = Just a} st = st |> Set.insert (Text.toLower (unImageAlias a))
 insertFromAlias _ st = st
