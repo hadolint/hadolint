@@ -62,6 +62,7 @@ matchesLiterals (first : rest) t =
   where
     go [] r = Text.null r
     go [lastLit] r = lastLit `Text.isSuffixOf` r
+    go ("" : lits) r = go lits r -- between two variables, e.g. ${A}${B}
     go (lit : lits) r =
       case Text.breakOn lit r of
         (_, match)
