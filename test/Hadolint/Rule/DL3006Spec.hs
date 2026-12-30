@@ -64,3 +64,10 @@ spec = do
        in do
             ruleCatches "DL3006" $ Text.unlines dockerFile
             onBuildRuleCatches "DL3006" $ Text.unlines dockerFile
+
+    it "matches a stage name with variables next to each other" $
+      let dockerFile =
+            [ "FROM scratch AS base-amd64-slim",
+              "FROM base-${ARCH}${VARIANT}-slim"
+            ]
+       in ruleCatchesNot "DL3006" $ Text.unlines dockerFile
