@@ -3,22 +3,26 @@ module Hadolint.Shell where
 import Control.Monad.Writer (Writer, execWriter, tell)
 import Data.Functor.Identity (runIdentity)
 import Data.List (find, findIndex, isInfixOf)
+import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, mapMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
+import Hadolint.Variables (Variables, expand, isNameChar)
 import ShellCheck.AST
   ( Id (..),
     Token (..),
     pattern TA_Expansion,
     pattern TA_Sequence,
     pattern T_Annotation,
+    pattern T_Assignment,
     pattern T_Backticked,
     pattern T_DollarArithmetic,
     pattern T_DollarBraced,
     pattern T_DollarExpansion,
     pattern T_DollarSingleQuoted,
     pattern T_DoubleQuoted,
+    pattern T_ForIn,
     pattern T_Glob,
     pattern T_Literal,
     pattern T_NormalWord,
@@ -303,7 +307,12 @@ hasUnsupportedShebang script =
       )
 
 parseShell :: Text.Text -> ParsedShell
-parseShell txt = ParsedShell {original = txt, parsed = parsedResult, presentCommands = commands}
+parseShell = parseShellWith Map.empty
+
+-- | The arguments of the commands are given with the known variables expanded.
+-- ShellCheck still gets the script as it was written.
+parseShellWith :: Variables -> Text.Text -> ParsedShell
+parseShellWith vars txt = ParsedShell {original = txt, parsed = parsedResult, presentCommands = commands}
   where
     parsedResult =
       runIdentity $
@@ -316,12 +325,20 @@ parseShell txt = ParsedShell {original = txt, parsed = parsedResult, presentComm
             }
 
     commands = mapMaybe extractNames (findCommandsInResult parsedResult)
+    shellVars
+      | not ("$" `Text.isInfixOf` txt) = Map.empty
+      | otherwise = withoutChanged parsedResult vars
     extractNames token =
       case ShellCheck.ASTLib.getCommandName token of
-        Nothing -> Nothing
-        Just n -> Just $ Command (Text.pack n) allArgs (getAllFlags allArgs)
-      where
-        allArgs = extractAllArgs token
+        Just n -> Just $ command (Text.pack n) (extractAllArgs shellVars token)
+        -- The name can be in a variable, e.g. @$SUDO apt-get install@
+        Nothing
+          | T_SimpleCommand _ _ tokens <- token,
+            CmdPart n _ : args <- concatMap (expandedParts shellVars) tokens,
+            not ("$" `Text.isInfixOf` n) ->
+              Just $ command n args
+          | otherwise -> Nothing
+    command n args = Command n args (getAllFlags args)
 
 findCommandsInResult :: ParseResult -> [Token]
 findCommandsInResult = extractTokensWith commandsExtractor
@@ -330,9 +347,10 @@ findCommandsInResult = extractTokensWith commandsExtractor
 
 extractTokensWith :: forall a. (Token -> Maybe a) -> ParseResult -> [a]
 extractTokensWith extractor ast =
-  case prRoot ast of
-    Nothing -> []
-    Just script -> execWriter $ ShellCheck.AST.doAnalysis extract script
+  maybe [] (tokensWithin extractor) (prRoot ast)
+
+tokensWithin :: forall a. (Token -> Maybe a) -> Token -> [a]
+tokensWithin extractor = execWriter . ShellCheck.AST.doAnalysis extract
   where
     extract :: Token -> Writer [a] ()
     extract token =
@@ -393,15 +411,83 @@ cmdHasPrefixArg expectedName expectedArg (Command n args _)
   | expectedName /= n = False
   | otherwise = not $ null [arg | CmdPart arg _ <- args, expectedArg `Text.isPrefixOf` arg]
 
-extractAllArgs :: Token -> [CmdPart]
-extractAllArgs (T_SimpleCommand _ _ (_ : allArgs)) = map mkPart allArgs
+extractAllArgs :: Variables -> Token -> [CmdPart]
+extractAllArgs vars (T_SimpleCommand _ _ (_ : allArgs)) = concatMap (expandedParts vars) allArgs
+extractAllArgs _ _ = []
+
+-- | One token can become several arguments, which need ids in their order.
+expandedParts :: Variables -> Token -> [CmdPart]
+expandedParts vars token = zipWith CmdPart (expandedWords vars token) [i * 10000 ..]
   where
-    mkPart token =
-      CmdPart
-        (Text.concat . fmap Text.pack $ simplify token)
-        (mkId (ShellCheck.AST.getId token))
-    mkId (Id i) = i
-extractAllArgs _ = []
+    Id i = ShellCheck.AST.getId token
+
+-- | The arguments that a word becomes. As in the shell, the value of a variable
+-- is split at blanks unless the variable is quoted.
+expandedWords :: Variables -> Token -> [Text]
+expandedWords vars token
+  | Map.null vars = [asWritten]
+  | T_NormalWord _ parts <- token,
+    pieces <- concatMap (piece False) parts,
+    or [True | (_, True, _) <- pieces] =
+      join [(split, txt) | (split, _, txt) <- pieces]
+  | otherwise = [asWritten]
+  where
+    asWritten = Text.concat . fmap Text.pack $ simplify token
+
+    -- whether to split it, whether it was expanded, and the text
+    piece quoted part =
+      case part of
+        T_DoubleQuoted _ inner -> (False, False, "") : concatMap (piece True) inner
+        T_DollarBraced {}
+          | null (tokensWithin isLiteral part),
+            new /= written ->
+              [(not quoted && (new == value || null (tokensWithin isDoubleQuoted part)), True, new)]
+          | otherwise -> [(False, False, written)]
+        _ -> [(False, False, written)]
+      where
+        -- Its text has lost the quotes, so it can't tell that a $ is literal.
+        isLiteral (T_SingleQuoted _ _) = Just ()
+        isLiteral (T_DollarSingleQuoted _ _) = Just ()
+        isLiteral (T_Literal _ txt) | '$' `elem` txt = Just ()
+        isLiteral _ = Nothing
+        isDoubleQuoted token'@(T_DoubleQuoted _ _) = Just token'
+        isDoubleQuoted _ = Nothing
+        written = Text.pack (concat (simplify part))
+        new = expand '\\' vars written
+        -- If the result is not the value of the variable, it comes from the
+        -- text after it, which has its own quotes.
+        value = expand '\\' vars ("${" <> Text.takeWhile isNameChar (Text.drop 2 written) <> "}")
+
+    join pieces = map Text.concat (finish (foldl' add ([], Nothing) pieces))
+    finish (done, current) = reverse (maybe done ((: done) . reverse) current)
+    add (done, current) (False, txt) = (done, Just (txt : concat current))
+    add acc (True, txt) = foldl' add' acc (Text.groupBy (\a b -> isBlank a == isBlank b) txt)
+    add' (done, current) txt
+      | Text.all isBlank txt = (maybe done ((: done) . reverse) current, Nothing)
+      | otherwise = (done, Just (txt : concat current))
+    isBlank c = c `elem` [' ', '\t', '\n']
+
+-- | The variables that the script itself does not change.
+withoutChanged :: ParseResult -> Variables -> Variables
+withoutChanged script vars
+  | any (`elem` map fst commands) ["eval", "source", "."] = Map.empty
+  | otherwise = Map.withoutKeys vars (Set.fromList (assigned <> readNames))
+  where
+    assigned = map Text.pack (extractTokensWith assignment script)
+    assignment (T_Assignment _ _ name _ _) = Just name
+    assignment (T_ForIn _ name _ _) = Just name
+    assignment token@T_DollarBraced {}
+      -- \${name:=word} and ${name=word}
+      | (name, modifier) <- span isNameChar (drop 2 (concat (simplify token))),
+        take 1 modifier == "=" || take 2 modifier == ":=" =
+          Just name
+    assignment _ = Nothing
+    readNames = concat [args | (name, args) <- commands, name `elem` ["read", "mapfile", "readarray", "getopts", "unset", "printf"]]
+    commands =
+      [ (name, map arg (extractAllArgs Map.empty token))
+      | token <- findCommandsInResult script,
+        Just name <- [ShellCheck.ASTLib.getCommandName token]
+      ]
 
 -- Modified version of ShellCheck.ASTLib.oversimplify
 -- This version keeps variable names
