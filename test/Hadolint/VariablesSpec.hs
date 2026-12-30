@@ -5,7 +5,7 @@ import Data.List (mapAccumL)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Hadolint (Configuration (..))
+import Hadolint (Configuration (..), LabelType (..))
 import Hadolint.Variables
 import Helpers
 import Language.Docker.Parser (parseText)
@@ -153,6 +153,12 @@ spec = do
     it "does not expand a default in single quotes" $
       user ["FROM scratch", "ARG A=1", "ARG B='$A'", "USER $B"] `shouldBe` "$A"
 
+    it "does not expand an ENV in single quotes" $
+      user ["FROM scratch", "ARG A=1", "ENV B='$A'", "USER $B"] `shouldBe` "\\$A"
+
+    it "empties a variable with an empty default" $
+      user ["FROM scratch", "ARG A=1", "ARG A=", "USER a${A:-b}"] `shouldBe` "ab"
+
     it "stops expanding when the values grow too long" $
       let file = "FROM scratch" : "ARG A=xx" : replicate 60 "ARG A=$A$A" <> ["USER $A"]
        in Text.length (user file) `shouldSatisfy` (< 10000)
@@ -180,6 +186,10 @@ spec = do
                      ]
                    ]
 
+    it "keeps a reference if nothing is left of the text" $ do
+      user ["FROM scratch", "ARG A=\"\"", "USER $A"] `shouldBe` "$A"
+      user ["FROM scratch", "ARG A=\"\"", "USER a$A"] `shouldBe` "a"
+
     it "does not change ENV, ARG and ONBUILD" $
       let file = ["FROM scratch", "ARG A=1", "ARG B=$A", "ENV C=$A", "ONBUILD USER $A"]
        in Right (evaluated file) `shouldBe` either (Left . show) (Right . map instruction) (parseText (Text.unlines file))
@@ -201,6 +211,11 @@ spec = do
       ruleCatches "DL3011" "FROM scratch\nARG P=70000\nEXPOSE $P"
     it "DL3019: cache mount in an ARG" $
       ruleCatchesNot "DL3019" "FROM alpine:3\nARG C=/var/cache/apk\nRUN --mount=type=cache,target=$C apk add foo=1"
+    it "DL3056: version in a label" $
+      let ?config = def {labelSchema = Map.singleton "v" SemVer}
+       in do
+            ruleCatchesNot "DL3056" "FROM scratch\nARG V=1.2.3\nLABEL v=$V"
+            ruleCatches "DL3056" "FROM scratch\nARG V=1.2.3\nLABEL v='$V'"
     it "DL3020: URL in an ARG" $
       ruleCatchesNot "DL3020" "FROM scratch\nARG U=https://example.com/a\nADD $U /a"
     it "DL3020: file in an ARG" $

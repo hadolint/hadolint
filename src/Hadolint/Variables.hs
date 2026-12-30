@@ -118,7 +118,10 @@ expandInstruction esc vars instr =
     Label pairs -> Label [(k, expandUnquoted esc vars v) | (k, v) <- pairs]
     _ -> instr
   where
-    go = expand esc vars
+    -- An empty default asks for a --build-arg, and says nothing about the value.
+    go txt =
+      let new = expand esc vars txt
+       in if Text.null (dropQuotes new) then txt else new
     sources = NonEmpty.map (\(SourcePath p) -> SourcePath (go p))
     target (TargetPath p) = TargetPath (go p)
     runMount (BindMount opts) = BindMount opts {bTarget = target (bTarget opts)}
@@ -171,7 +174,8 @@ expand :: Char -> Variables -> Text -> Text
 expand = expandFrom (Just None)
 
 -- | The same for a text from which the parser has already removed the quotes, so
--- that any left are part of the text. It can't tell that @'$X'@ was quoted.
+-- that any left are part of the text. It has escaped each @$@ that was in single
+-- quotes.
 expandUnquoted :: Char -> Variables -> Text -> Text
 expandUnquoted = expandFrom Nothing
 
