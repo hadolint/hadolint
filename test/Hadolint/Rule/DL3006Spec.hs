@@ -71,3 +71,12 @@ spec = do
               "FROM base-${ARCH}${VARIANT}-slim"
             ]
        in ruleCatchesNot "DL3006" $ Text.unlines dockerFile
+
+    it "ignores the case of a stage name" $
+      let dockerFile =
+            [ "ARG P=base",
+              "FROM scratch AS Base",
+              "FROM $P",
+              "FROM BASE"
+            ]
+       in ruleCatchesNot "DL3006" $ Text.unlines dockerFile

@@ -121,6 +121,7 @@ library
     Hadolint.Rule.Shellcheck
     Hadolint.Shell
     Hadolint.Utils
+    Hadolint.Variables
 
   other-modules:      Paths_hadolint
   autogen-modules:    Paths_hadolint
@@ -158,7 +159,7 @@ library
     , filepath              >=1.5.4    && <1.6
     , foldl                 >=1.4.18   && <1.5
     , HsYAML                >=0.2.1.6  && <0.3
-    , language-docker       >=16.0.1   && <17
+    , language-docker       >=16.1.2   && <17
     , megaparsec            >=9.7.0    && <9.9  || >=10.0.1 && <10.1
     , mtl                   >=2.3.1    && <2.4
     , network-uri           >=2.6.4    && <2.7
@@ -335,6 +336,7 @@ test-suite hadolint-unit-tests
     Hadolint.Rule.DL4006Spec
     Hadolint.Rule.ShellcheckSpec
     Hadolint.ShellSpec
+    Hadolint.VariablesSpec
     Helpers
     Paths_hadolint
     RegressionSpec

@@ -5,7 +5,6 @@ import Data.Text as Text
 import Helpers
 import Test.Hspec
 
-
 spec :: SpecWith ()
 spec = do
   let ?config = def
@@ -120,13 +119,13 @@ spec = do
             ]
        in ruleCatches "DL3002" $ Text.unlines dockerFile
 
-    it "follows a variable defined earlier in the same ENV" $
+    it "does not use a variable defined earlier in the same ENV" $
       let dockerFile =
             [ "FROM scratch",
               "ENV user=root name=$user",
               "USER $name"
             ]
-       in ruleCatches "DL3002" $ Text.unlines dockerFile
+       in ruleCatchesNot "DL3002" $ Text.unlines dockerFile
 
     it "does not use a variable defined later in the same ENV" $
       let dockerFile =
