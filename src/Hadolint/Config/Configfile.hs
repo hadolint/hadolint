@@ -1,25 +1,24 @@
 module Hadolint.Config.Configfile
-  ( getConfigFromFile
+  ( getConfigFromFile,
   )
 where
 
 import Control.Exception (IOException, catch)
-import Control.Monad (when, filterM)
-import Data.Maybe (listToMaybe)
+import Control.Monad (filterM, when)
+import Data.ByteString qualified as Bytes
+import Data.Maybe (fromMaybe, listToMaybe)
 import Data.YAML as Yaml
-import qualified Data.ByteString as Bytes
 import Hadolint.Config.Configuration (PartialConfiguration (..))
 import System.Directory
   ( XdgDirectory (..),
     doesFileExist,
-    getCurrentDirectory,
     getAppUserDataDirectory,
+    getCurrentDirectory,
     getUserDocumentsDirectory,
     getXdgDirectory,
   )
 import System.FilePath ((</>))
 import System.IO (hPrint, stderr)
-
 
 getConfigFromFile ::
   Maybe FilePath -> Bool -> IO (Either String PartialConfiguration)
@@ -33,9 +32,12 @@ getConfigFromFile maybeExplicitPath verbose = do
 readConfig :: FilePath -> IO (Either String PartialConfiguration)
 readConfig path = do
   contents <- Bytes.readFile path
-  return $ case Yaml.decode1Strict contents of
+  return $ case Yaml.decodeStrict contents of
     Left (_, err) -> Left (formatError err path)
-    Right config -> Right config
+    -- An empty file, or one with only comments, configures nothing.
+    Right [] -> Right mempty
+    Right [config] -> Right (fromMaybe mempty config)
+    Right _ -> Left (formatError "It has more than one YAML document" path)
 
 getFilePathDescription :: Maybe FilePath -> String
 getFilePathDescription Nothing =
@@ -82,27 +84,29 @@ getConfig maybeConfig =
 -- The first file found is used, all other are ignored.
 findConfig :: IO (Maybe FilePath)
 findConfig = do
-  filesInCWD <- traverse
-                  (\filePath -> (</> filePath) <$> getCurrentDirectory)
-                  hiddenConfigs
+  filesInCWD <-
+    traverse
+      (\filePath -> (</> filePath) <$> getCurrentDirectory)
+      hiddenConfigs
   filesInXdgConfig <- homeLookup $ traverse (getXdgDirectory XdgConfig) visibleConfigs
-  filesInAppData <- homeLookup $
-                      traverse
-                        (\fp -> (</> fp) <$> getAppUserDataDirectory "hadolint")
-                        (visibleConfigs <> moreConfigs)
-  filesInHome <- homeLookup $
-                   traverse
-                     (\fp -> (</> fp) <$> getUserDocumentsDirectory)
-                     hiddenConfigs
+  filesInAppData <-
+    homeLookup $
+      traverse
+        (\fp -> (</> fp) <$> getAppUserDataDirectory "hadolint")
+        (visibleConfigs <> moreConfigs)
+  filesInHome <-
+    homeLookup $
+      traverse
+        (\fp -> (</> fp) <$> getUserDocumentsDirectory)
+        hiddenConfigs
   listToMaybe
     <$> filterM
-          doesFileExist
-          (filesInCWD <> filesInXdgConfig <> filesInAppData <> filesInHome)
+      doesFileExist
+      (filesInCWD <> filesInXdgConfig <> filesInAppData <> filesInHome)
   where
     hiddenConfigs = [".hadolint.yaml", ".hadolint.yml"]
     visibleConfigs = ["hadolint.yaml", "hadolint.yml"]
     moreConfigs = ["config.yaml", "config.yml"]
-
 
 -- | A lookup that depends on the home directory.
 --

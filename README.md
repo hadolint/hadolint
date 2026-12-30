@@ -243,6 +243,10 @@ platform specific equivalents in this order and uses the first one exclusively:
 In windows, the `%LOCALAPPDATA%` environment variable is used instead of
 `XDG_CONFIG_HOME`. Config files can have either `yaml` or `yml` extensions.
 
+If Hadolint cannot parse the configuration file, it prints the error to
+stderr and exits with a non-zero status before linting. `--no-fail` does
+not suppress configuration errors. An empty file is an empty configuration.
+
 `hadolint` full `yaml` config file schema
 
 ```yaml
@@ -266,7 +270,7 @@ override:
   style: [string]                       # list of rules
 strict-labels: boolean                  # true | false
 disable-ignore-pragma: boolean          # true | false
-trustedRegistries: string | [string]    # registry or list of registries
+trustedRegistries: [string]             # list of registries, e.g. [docker.io]
 ```
 
 `hadolint` supports specifying the ignored rules using a configuration
