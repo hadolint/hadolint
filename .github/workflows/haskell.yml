@@ -59,3 +59,6 @@ jobs:
           cabal test all --test-show-details=direct
         env:
           HSPEC_OPTIONS: --color
+
+      - name: Test CLI configuration
+        run: sh test/config_test.sh "$(cabal list-bin exe:hadolint)"

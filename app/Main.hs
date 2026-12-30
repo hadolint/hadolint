@@ -19,7 +19,7 @@ import Options.Applicative
   )
 -- version from hadolint.cabal file
 import System.Exit (exitFailure, exitSuccess)
-import System.IO (hPrint, stderr)
+import System.IO (hPrint, hPutStr, stderr)
 
 
 noFailure :: Hadolint.Result s e -> DLSeverity -> Bool
@@ -44,6 +44,8 @@ runLint ::
   CommandlineConfig ->
   Configuration ->
   IO ()
+runLint CommandlineConfig {dockerfiles = []} _ =
+  putStrLn "Please provide a Dockerfile" >> exitFailure
 runLint cmd conf = do
   let files = NonEmpty.fromList $ dockerfiles cmd
       filePathInReport = filePathInReportOption cmd
@@ -52,22 +54,17 @@ runLint cmd conf = do
   write destinations (formats conf) (noColor conf) filePathInReport res
   exitProgram conf res
 
-execute :: CommandlineConfig -> Configuration -> IO ()
-execute CommandlineConfig {showVersion = True} _ =
-  putStrLn Hadolint.getVersion >> exitSuccess
-execute CommandlineConfig {dockerfiles = []} _ =
-  putStrLn "Please provide a Dockerfile" >> exitFailure
-execute cmd config = runLint cmd config
-
-
 main :: IO ()
 main = do
   invokedWith <- execParser opts
+  when (showVersion invokedWith) $ putStrLn Hadolint.getVersion >> exitSuccess
   fromEnvironment <- getConfigFromEnvironment
   let fromCommandline = configuration invokedWith
   eitherFromConfigfile <- getConfigFromFile
     (configFile invokedWith) (Just True == partialVerbose fromCommandline)
-  fromConfigfile <- getConfigFromEither eitherFromConfigfile
+  fromConfigfile <- case eitherFromConfigfile of
+    Left err -> hPutStr stderr err >> exitFailure
+    Right conf -> pure conf
 
   let runningConfig =
         applyPartialConfiguration
@@ -75,7 +72,7 @@ main = do
           ( fromEnvironment <> fromConfigfile <> fromCommandline )
 
   when (verbose runningConfig) (hPrint stderr (pretty runningConfig))
-  execute invokedWith runningConfig
+  runLint invokedWith runningConfig
   where
     opts =
       info
@@ -84,11 +81,3 @@ main = do
             <> header "hadolint - Dockerfile Linter written in Haskell"
             <> progDesc "Lint Dockerfile for errors and best practices"
         )
-
-    -- Either return the config or print the error message
-    getConfigFromEither ei =
-      case ei of
-        Left err -> do
-          hPrint stderr err
-          return mempty
-        Right conf -> return conf
