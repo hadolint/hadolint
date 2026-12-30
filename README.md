@@ -245,7 +245,7 @@ In windows, the `%LOCALAPPDATA%` environment variable is used instead of
 
 If Hadolint cannot parse the configuration file, it prints the error to
 stderr and exits with a non-zero status before linting. `--no-fail` does
-not suppress configuration errors. Use `{}` for an empty configuration.
+not suppress configuration errors. An empty file is an empty configuration.
 
 `hadolint` full `yaml` config file schema
 

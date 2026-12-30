@@ -33,7 +33,12 @@ hadolint --version >version 2>err
 grep -q 'Haskell Dockerfile Linter' version
 test ! -s err
 
-: >.hadolint.yaml
+printf -- 'ignored: [DL3000]\n---\nignored: [DL3001]\n' >.hadolint.yaml
 expect_config_error
-echo '{}' >.hadolint.yaml
-hadolint Dockerfile
+
+for empty in '' '# ignored:' '---' '{}'; do
+  echo "$empty" >.hadolint.yaml
+  hadolint Dockerfile 2>err
+  test ! -s err
+done
+hadolint --config /dev/null Dockerfile
