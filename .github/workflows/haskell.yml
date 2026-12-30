@@ -42,11 +42,21 @@ jobs:
       - name: Freeze
         run: cabal freeze
 
+      - name: Identify compatible Cabal stores
+        id: store
+        env:
+          GHC_VERSION: ${{ steps.setup-haskell-cabal.outputs.ghc-version }}
+        run: |
+          echo "prefix=cabal-native-${ImageOS:-$RUNNER_OS}-${ImageVersion:-$GITHUB_RUN_ID}-$RUNNER_ARCH-$GHC_VERSION-" >> "$GITHUB_OUTPUT"
+
       - name: Cache store
         uses: actions/cache@v6
         with:
           path: ${{ steps.setup-haskell-cabal.outputs.cabal-store }}
-          key: ${{ matrix.os }}-${{ hashFiles('cabal.project.freeze') }}
+          key: ${{ steps.store.outputs.prefix }}${{ hashFiles('cabal.project.freeze') }}
+          # A partial hit restores one snapshot. Cabal builds any missing units.
+          restore-keys: |
+            ${{ steps.store.outputs.prefix }}
 
       - name: Build
         run: |
