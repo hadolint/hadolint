@@ -38,7 +38,8 @@ apkAddPackages args =
   | cmd <- Shell.presentCommands args,
     Shell.cmdHasArgs "apk" ["add"] cmd,
     arg <- Shell.getArgsNoFlags (Shell.dropFlagArg flagsWithValue cmd),
-    arg /= "add"
+    arg /= "add",
+    not ("!" `Text.isPrefixOf` arg)
   ]
 
 -- | apk options that take a value as a separate argument, which must not be
