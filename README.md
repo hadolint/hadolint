@@ -31,6 +31,7 @@ hadolint.github.io/hadolint**](https://hadolint.github.io/hadolint)
   - [Global ignores](#global-ignores)
 - [Linting Labels](#linting-labels)
   - [Note on dealing with variables in labels](#note-on-dealing-with-variables-in-labels)
+- [Variables](#variables)
 - [Integrations](#integrations)
 - [Rules](#rules)
 - [Develop](#develop)
@@ -473,12 +474,36 @@ ARG VERSION="du-jour"
 LABEL version="${VERSION}"
 ```
 
-To allow this, the label schema must specify `text` as value for that label:
+`hadolint` checks the default value of the variable, see
+[Variables](#variables). If there is none, or if it does not have the format that
+the label should have, the label schema must specify `text` as value for that
+label:
 
 ```yaml
 label-schema:
   version: text
 ```
+
+## Variables
+
+`hadolint` replaces the variables in a `Dockerfile` with the values that a build
+without any `--build-arg` would use, and checks the result:
+
+```dockerfile
+ARG VERSION=latest
+FROM debian:${VERSION}
+```
+
+This gives a DL3007 warning, because by default the image is `debian:latest`. If
+your builds always pass another value, give the `ARG` a better default, remove
+its default, or [ignore](#inline-ignores) the rule on that line.
+
+A variable without a value in the `Dockerfile` stays as it is. That is the case
+for an `ARG` without a default, for the environment of a base image and for
+`TARGETARCH` and the other values that the builder sets. Variables in `ONBUILD` are not replaced either.
+
+In a `RUN` instruction, only the rules of `hadolint` itself see the values.
+ShellCheck gets the script as you wrote it.
 
 ## Integrations
 

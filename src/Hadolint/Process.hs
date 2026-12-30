@@ -1,91 +1,91 @@
 module Hadolint.Process (run) where
 
+import Control.Foldl qualified as Foldl
+import Data.IntMap.Strict qualified as SMap
+import Data.Sequence qualified as Seq
+import Data.Set qualified as Set
+import Data.Text qualified as Text
 import Hadolint.Config.Configuration (Configuration (..))
+import Hadolint.Pragma qualified
 import Hadolint.Rule (CheckFailure (..), Failures, Rule, RuleCode)
+import Hadolint.Rule.DL1001 qualified
+import Hadolint.Rule.DL3000 qualified
+import Hadolint.Rule.DL3001 qualified
+import Hadolint.Rule.DL3002 qualified
+import Hadolint.Rule.DL3003 qualified
+import Hadolint.Rule.DL3004 qualified
+import Hadolint.Rule.DL3006 qualified
+import Hadolint.Rule.DL3007 qualified
+import Hadolint.Rule.DL3008 qualified
+import Hadolint.Rule.DL3009 qualified
+import Hadolint.Rule.DL3010 qualified
+import Hadolint.Rule.DL3011 qualified
+import Hadolint.Rule.DL3012 qualified
+import Hadolint.Rule.DL3013 qualified
+import Hadolint.Rule.DL3014 qualified
+import Hadolint.Rule.DL3015 qualified
+import Hadolint.Rule.DL3016 qualified
+import Hadolint.Rule.DL3018 qualified
+import Hadolint.Rule.DL3019 qualified
+import Hadolint.Rule.DL3020 qualified
+import Hadolint.Rule.DL3021 qualified
+import Hadolint.Rule.DL3022 qualified
+import Hadolint.Rule.DL3023 qualified
+import Hadolint.Rule.DL3024 qualified
+import Hadolint.Rule.DL3025 qualified
+import Hadolint.Rule.DL3026 qualified
+import Hadolint.Rule.DL3027 qualified
+import Hadolint.Rule.DL3028 qualified
+import Hadolint.Rule.DL3029 qualified
+import Hadolint.Rule.DL3030 qualified
+import Hadolint.Rule.DL3032 qualified
+import Hadolint.Rule.DL3033 qualified
+import Hadolint.Rule.DL3034 qualified
+import Hadolint.Rule.DL3035 qualified
+import Hadolint.Rule.DL3036 qualified
+import Hadolint.Rule.DL3037 qualified
+import Hadolint.Rule.DL3038 qualified
+import Hadolint.Rule.DL3040 qualified
+import Hadolint.Rule.DL3041 qualified
+import Hadolint.Rule.DL3042 qualified
+import Hadolint.Rule.DL3043 qualified
+import Hadolint.Rule.DL3044 qualified
+import Hadolint.Rule.DL3045 qualified
+import Hadolint.Rule.DL3046 qualified
+import Hadolint.Rule.DL3047 qualified
+import Hadolint.Rule.DL3048 qualified
+import Hadolint.Rule.DL3049 qualified
+import Hadolint.Rule.DL3050 qualified
+import Hadolint.Rule.DL3051 qualified
+import Hadolint.Rule.DL3052 qualified
+import Hadolint.Rule.DL3053 qualified
+import Hadolint.Rule.DL3054 qualified
+import Hadolint.Rule.DL3055 qualified
+import Hadolint.Rule.DL3056 qualified
+import Hadolint.Rule.DL3057 qualified
+import Hadolint.Rule.DL3058 qualified
+import Hadolint.Rule.DL3059 qualified
+import Hadolint.Rule.DL3060 qualified
+import Hadolint.Rule.DL3061 qualified
+import Hadolint.Rule.DL3062 qualified
+import Hadolint.Rule.DL3063 qualified
+import Hadolint.Rule.DL3064 qualified
+import Hadolint.Rule.DL3065 qualified
+import Hadolint.Rule.DL3066 qualified
+import Hadolint.Rule.DL3067 qualified
+import Hadolint.Rule.DL3068 qualified
+import Hadolint.Rule.DL3069 qualified
+import Hadolint.Rule.DL3070 qualified
+import Hadolint.Rule.DL4000 qualified
+import Hadolint.Rule.DL4001 qualified
+import Hadolint.Rule.DL4003 qualified
+import Hadolint.Rule.DL4004 qualified
+import Hadolint.Rule.DL4005 qualified
+import Hadolint.Rule.DL4006 qualified
+import Hadolint.Rule.Shellcheck qualified
+import Hadolint.Shell qualified as Shell
+import Hadolint.Variables qualified
 import Language.Docker.Syntax
-import qualified Control.Foldl as Foldl
-import qualified Data.IntMap.Strict as SMap
-import qualified Data.Sequence as Seq
-import qualified Data.Set as Set
-import qualified Data.Text as Text
-import qualified Hadolint.Pragma
-import qualified Hadolint.Rule.DL1001
-import qualified Hadolint.Rule.DL3000
-import qualified Hadolint.Rule.DL3001
-import qualified Hadolint.Rule.DL3002
-import qualified Hadolint.Rule.DL3003
-import qualified Hadolint.Rule.DL3004
-import qualified Hadolint.Rule.DL3006
-import qualified Hadolint.Rule.DL3007
-import qualified Hadolint.Rule.DL3008
-import qualified Hadolint.Rule.DL3009
-import qualified Hadolint.Rule.DL3010
-import qualified Hadolint.Rule.DL3011
-import qualified Hadolint.Rule.DL3012
-import qualified Hadolint.Rule.DL3013
-import qualified Hadolint.Rule.DL3014
-import qualified Hadolint.Rule.DL3015
-import qualified Hadolint.Rule.DL3016
-import qualified Hadolint.Rule.DL3018
-import qualified Hadolint.Rule.DL3019
-import qualified Hadolint.Rule.DL3020
-import qualified Hadolint.Rule.DL3021
-import qualified Hadolint.Rule.DL3022
-import qualified Hadolint.Rule.DL3023
-import qualified Hadolint.Rule.DL3024
-import qualified Hadolint.Rule.DL3025
-import qualified Hadolint.Rule.DL3026
-import qualified Hadolint.Rule.DL3027
-import qualified Hadolint.Rule.DL3028
-import qualified Hadolint.Rule.DL3029
-import qualified Hadolint.Rule.DL3030
-import qualified Hadolint.Rule.DL3032
-import qualified Hadolint.Rule.DL3033
-import qualified Hadolint.Rule.DL3034
-import qualified Hadolint.Rule.DL3035
-import qualified Hadolint.Rule.DL3036
-import qualified Hadolint.Rule.DL3037
-import qualified Hadolint.Rule.DL3038
-import qualified Hadolint.Rule.DL3040
-import qualified Hadolint.Rule.DL3041
-import qualified Hadolint.Rule.DL3042
-import qualified Hadolint.Rule.DL3043
-import qualified Hadolint.Rule.DL3044
-import qualified Hadolint.Rule.DL3045
-import qualified Hadolint.Rule.DL3046
-import qualified Hadolint.Rule.DL3047
-import qualified Hadolint.Rule.DL3048
-import qualified Hadolint.Rule.DL3049
-import qualified Hadolint.Rule.DL3050
-import qualified Hadolint.Rule.DL3051
-import qualified Hadolint.Rule.DL3052
-import qualified Hadolint.Rule.DL3053
-import qualified Hadolint.Rule.DL3054
-import qualified Hadolint.Rule.DL3055
-import qualified Hadolint.Rule.DL3056
-import qualified Hadolint.Rule.DL3057
-import qualified Hadolint.Rule.DL3058
-import qualified Hadolint.Rule.DL3059
-import qualified Hadolint.Rule.DL3060
-import qualified Hadolint.Rule.DL3061
-import qualified Hadolint.Rule.DL3062
-import qualified Hadolint.Rule.DL3063
-import qualified Hadolint.Rule.DL3064
-import qualified Hadolint.Rule.DL3065
-import qualified Hadolint.Rule.DL3066
-import qualified Hadolint.Rule.DL3067
-import qualified Hadolint.Rule.DL3068
-import qualified Hadolint.Rule.DL3069
-import qualified Hadolint.Rule.DL3070
-import qualified Hadolint.Rule.DL4000
-import qualified Hadolint.Rule.DL4001
-import qualified Hadolint.Rule.DL4003
-import qualified Hadolint.Rule.DL4004
-import qualified Hadolint.Rule.DL4005
-import qualified Hadolint.Rule.DL4006
-import qualified Hadolint.Rule.Shellcheck
-import qualified Hadolint.Shell as Shell
-
 
 data AnalisisResult = AnalisisResult
   { -- | The set of ignored rules per line
@@ -105,8 +105,9 @@ run config dockerfile = Seq.filter shouldKeep failed
 
     shouldKeep CheckFailure {line, code}
       | disableIgnorePragma config = True
-      | otherwise = not $
-          code `Set.member` Set.unions [ ignores line, stageIgnores line, globalIgnores ]
+      | otherwise =
+          not $
+            code `Set.member` Set.unions [ignores line, stageIgnores line, globalIgnores]
 
     ignores :: Int -> Set.Set RuleCode
     ignores line =
@@ -116,7 +117,7 @@ run config dockerfile = Seq.filter shouldKeep failed
 
     stageIgnores :: Int -> Set.Set RuleCode
     stageIgnores line = do
-      let ls = 0:[x | x <- SMap.keys stageIgnored, x < line]
+      let ls = 0 : [x | x <- SMap.keys stageIgnored, x < line]
       case SMap.lookup (last ls) stageIgnored of
         Just set -> set
         _ -> Set.empty
@@ -132,10 +133,29 @@ analyze config =
     <$> Hadolint.Pragma.ignored
     <*> Hadolint.Pragma.stageIgnored
     <*> Hadolint.Pragma.globalIgnored
-    <*> Foldl.premap parseShell (failures config)
+    <*> premapAccum expandAndParse Hadolint.Variables.initial (failures config)
 
-parseShell :: InstructionPos Text.Text -> InstructionPos Shell.ParsedShell
-parseShell = fmap Shell.parseShell
+-- | Like 'Foldl.premap', for a function that keeps a state between the elements.
+premapAccum :: (s -> a -> (s, b)) -> s -> Foldl.Fold b r -> Foldl.Fold a r
+premapAccum f initial (Foldl.Fold step begin done) =
+  Foldl.Fold step' (StrictPair initial begin) (\(StrictPair _ x) -> done x)
+  where
+    step' (StrictPair s x) a =
+      let (s', b) = f s a
+       in StrictPair s' (step x b)
+
+data StrictPair a b = StrictPair !a !b
+
+expandAndParse ::
+  Hadolint.Variables.Scopes ->
+  InstructionPos Text.Text ->
+  (Hadolint.Variables.Scopes, InstructionPos Shell.ParsedShell)
+expandAndParse scopes pos =
+  let (scopes', (vars, expanded)) = Hadolint.Variables.step scopes pos
+      parse = case instruction expanded of
+        Run (RunArgs (ArgumentsText _) _) -> Shell.parseShellWith vars
+        _ -> Shell.parseShell -- it is not run by a shell in this build
+   in (scopes', parse <$> expanded)
 
 failures :: Configuration -> Rule Shell.ParsedShell
 failures Configuration {allowedRegistries, labelSchema, strictLabels} =
