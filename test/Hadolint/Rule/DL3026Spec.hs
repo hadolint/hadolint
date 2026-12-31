@@ -102,6 +102,16 @@ spec = do
       let ?config = def {allowedRegistries = ["trusted.com"]}
        in ruleCatchesNot "DL3026" dockerfile
 
+    it "does not warn on copy from a stage by its number" $ do
+      let dockerfile =
+            Text.unlines
+              [ "FROM trusted.com/repo/image:tag",
+                "FROM trusted.com/repo/image:tag",
+                "COPY --from=0 /foo /bar"
+              ]
+      let ?config = def {allowedRegistries = ["trusted.com"]}
+       in ruleCatchesNot "DL3026" dockerfile
+
     it "warn on run with bind mount from untrusted registry" $ do
       let dockerfile =
             Text.unlines
