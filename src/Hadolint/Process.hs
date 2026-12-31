@@ -84,6 +84,7 @@ import Hadolint.Rule.DL4005 qualified
 import Hadolint.Rule.DL4006 qualified
 import Hadolint.Rule.Shellcheck qualified
 import Hadolint.Shell qualified as Shell
+import Hadolint.StageNames qualified
 import Hadolint.Variables qualified
 import Language.Docker.Syntax
 
@@ -155,7 +156,8 @@ expandAndParse scopes pos =
       parse = case instruction expanded of
         Run (RunArgs (ArgumentsText _) _) -> Shell.parseShellWith vars
         _ -> Shell.parseShell -- it is not run by a shell in this build
-   in (scopes', parse <$> expanded)
+      normalized = expanded {instruction = Hadolint.StageNames.ignoreCase (instruction expanded)}
+   in (scopes', parse <$> normalized)
 
 failures :: Configuration -> Rule Shell.ParsedShell
 failures Configuration {allowedRegistries, labelSchema, strictLabels} =
