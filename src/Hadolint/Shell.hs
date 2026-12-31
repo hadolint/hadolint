@@ -369,8 +369,12 @@ noCommands check = allCommands (not . check)
 anyCommands :: (Command -> Bool) -> ParsedShell -> Bool
 anyCommands check script = any check (presentCommands script)
 
-findCommandIndex :: (Command -> Bool) -> ParsedShell -> Maybe Int
-findCommandIndex check script = findIndex check (presentCommands script)
+-- | Whether a cleanup follows every command that needs one. Only the commands
+-- after the last cleanup matter, e.g. in
+-- @yum clean all && yum install -y foo && yum clean all@.
+isCleanedUp :: (Command -> Bool) -> (Command -> Bool) -> ParsedShell -> Bool
+isCleanedUp needsCleanup cleansUp script =
+  not . any needsCleanup . takeWhile (not . cleansUp) $ reverse (presentCommands script)
 
 findCommandNames :: ParsedShell -> [Text]
 findCommandNames script = map name (presentCommands script)

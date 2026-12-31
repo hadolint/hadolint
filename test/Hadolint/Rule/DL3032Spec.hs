@@ -24,6 +24,13 @@ spec = do
       ruleCatchesNot "DL3032" "RUN yum install -y mariadb-10.4 && yum clean all"
       ruleCatches "DL3032" "RUN yum clean all && yum install -y"
 
+    it "looks at the last clean" $ do
+      ruleCatchesNot "DL3032" "RUN yum clean all && yum install -y foo && yum clean all"
+      ruleCatchesNot "DL3032" "RUN yum install -y foo && yum clean all && yum install -y bar && yum clean all"
+      ruleCatches "DL3032" "RUN yum install -y foo && yum clean all && yum install -y bar"
+      onBuildRuleCatchesNot "DL3032" "RUN yum clean all && yum install -y foo && yum clean all"
+      onBuildRuleCatches "DL3032" "RUN yum install -y foo && yum clean all && yum install -y bar"
+
     it "strict all-args matching for yum cleanup" $ do
       ruleCatches "DL3032" "RUN yum install -y bash && yum clean"
       ruleCatches "DL3032" "RUN yum install -y bash && yum clean cache"
