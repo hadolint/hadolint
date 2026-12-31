@@ -1,0 +1,44 @@
+---
+name: Deploy Hadolint Online
+
+# Publishes `website/` to GitHub Pages with the wasm modules that
+# `wasm-cli.yml` has built earlier in the same run. The caller has to grant the
+# permissions of the job below.
+on:
+  workflow_call: {}
+
+jobs:
+  deploy:
+    name: Deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Fetch the built modules
+        uses: actions/download-artifact@v8
+        with:
+          name: hadolint-wasm32-wasi
+
+      - name: Place them where the site loads them
+        run: |
+          mv hadolint-embedded.wasm website/hadolint.wasm
+          mv ghc_wasm_jsffi.js website/js/ghc_wasm_jsffi.js
+          ls -l website/hadolint.wasm website/js/ghc_wasm_jsffi.js
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: website
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

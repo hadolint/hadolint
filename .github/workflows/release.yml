@@ -513,3 +513,19 @@ jobs:
         uses: actions/attest@v4
         with:
           subject-checksums: checksums.sha256
+
+
+  # The tag from `autotag` is pushed with the token of this workflow, so it does
+  # not start other workflows. The site has to be deployed from here.
+  website:
+    name: Website
+    needs:
+      - build-wasm
+      - github-release
+      - autotag
+    if: needs.autotag.outputs.created
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy-website.yml
