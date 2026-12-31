@@ -4,7 +4,7 @@ import Control.Monad.Writer (Writer, execWriter, tell)
 import Data.Functor.Identity (runIdentity)
 import Data.List (find, findIndex, isInfixOf)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe, mapMaybe)
+import Data.Maybe (fromMaybe, isNothing, mapMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -147,7 +147,8 @@ heredocShells = ["bash", "sh", "dash", "ash", "zsh", "ksh"]
 -- exactly a shell name (optionally as an absolute path); a first line
 -- carrying arguments (e.g. @bash -e setup.sh@ as the first line of a plain
 -- heredoc body) is a command in the body, not an interpreter line, and is
--- left alone.
+-- left alone. A heredoc that starts with a shebang (e.g. @#!/bin/bash@ or
+-- @#!/usr/bin/env bash@) is run by the shell in the shebang.
 heredocShell :: Text.Text -> Maybe (Text.Text, Text.Text)
 heredocShell txt =
   case Text.lines txt of
@@ -156,8 +157,20 @@ heredocShell txt =
         shell `elem` heredocShells ->
           Just (shell, Text.unlines rest)
       where
-        shell = shellBasename (Text.strip first)
+        shell = fromMaybe (shellBasename (Text.strip first)) (shebangProgram first)
     _ -> Nothing
+
+-- | The program that a shebang line starts, without its path. For @env@, it is
+-- the one that @env@ starts: options such as @-S@ and variables are skipped.
+shebangProgram :: Text.Text -> Maybe Text.Text
+shebangProgram line = do
+  command <- Text.stripPrefix "#!" line
+  shellBasename <$> find isProgram (Text.words command)
+  where
+    isProgram word =
+      shellBasename word /= "env"
+        && not ("-" `Text.isPrefixOf` word)
+        && not ("=" `Text.isInfixOf` word)
 
 -- | The shell ShellCheck should check a heredoc body as, given the
 -- interpreter the heredoc is fed to. @zsh@ is deliberately excluded:
@@ -281,20 +294,10 @@ hasPipeline line = scan None True (Text.unpack line)
 shellBasename :: Text.Text -> Text.Text
 shellBasename = last . Text.splitOn "/"
 
+-- | Whether a script has a shebang for a program that ShellCheck can't check.
 hasUnsupportedShebang :: Text.Text -> Bool
 hasUnsupportedShebang script =
-  "#!" `Text.isPrefixOf` script
-    && not
-      ( any
-          (`Text.isPrefixOf` script)
-          [ "#!/bin/sh",
-            "#!/bin/bash",
-            "#!/bin/ksh",
-            "#!/usr/bin/env sh",
-            "#!/usr/bin/env bash",
-            "#!/usr/bin/env ksh"
-          ]
-      )
+  "#!" `Text.isPrefixOf` script && isNothing (heredocShellName script)
 
 parseShell :: Text.Text -> ParsedShell
 parseShell = parseShellWith Map.empty
