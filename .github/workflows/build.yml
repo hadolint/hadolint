@@ -1,10 +1,9 @@
 ---
 name: Build and deploy Hadolint Online
-on:
-  push:
-    tags:
-      - v*
 
+# Deploys the site by hand, from master. A release deploys it as well, see the
+# `website` job in `release.yml`.
+on:
   workflow_dispatch: {}
 
 jobs:
@@ -19,43 +18,11 @@ jobs:
       contents: read
     uses: ./.github/workflows/wasm-cli.yml
 
-  build:
-    name: Build WASM and JSFFI artifacts
+  website:
+    name: Website
     needs: wasm
-    runs-on: ubuntu-latest
-    steps:
-
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Fetch the built modules
-        uses: actions/download-artifact@v8
-        with:
-          name: hadolint-wasm32-wasi
-
-      - name: Place them where the site loads them
-        run: |
-          mv hadolint-embedded.wasm website/hadolint.wasm
-          mv ghc_wasm_jsffi.js website/js/ghc_wasm_jsffi.js
-          ls -l website/hadolint.wasm website/js/ghc_wasm_jsffi.js
-
-      - name: Upload WASM Artifact
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: website
-
-  deploy:
-    needs:
-      - build
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+    uses: ./.github/workflows/deploy-website.yml
