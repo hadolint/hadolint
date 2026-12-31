@@ -120,6 +120,7 @@ library
     Hadolint.Rule.DL4006
     Hadolint.Rule.Shellcheck
     Hadolint.Shell
+    Hadolint.StageNames
     Hadolint.Utils
     Hadolint.Variables
 
@@ -336,6 +337,7 @@ test-suite hadolint-unit-tests
     Hadolint.Rule.DL4006Spec
     Hadolint.Rule.ShellcheckSpec
     Hadolint.ShellSpec
+    Hadolint.StageNamesSpec
     Hadolint.VariablesSpec
     Helpers
     Paths_hadolint
