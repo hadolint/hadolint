@@ -18,11 +18,8 @@ dl3036 = simpleRule code severity message check
     message = "`zypper clean` missing after zypper use."
 
     check (Run (RunArgs args flags))
-      | foldArguments (Shell.noCommands zypperInstall) args = True
+      | foldArguments (Shell.isCleanedUp zypperInstall zypperClean) args = True
       | Utils.hasCacheOrTmpfsMountWith "/var/cache/zypp" flags = True
-      | Just True == (
-             (<) <$> foldArguments (Shell.findCommandIndex zypperInstall) args
-                 <*> foldArguments (Shell.findCommandIndex zypperClean) args) = True
       | otherwise = False
     check _ = True
 

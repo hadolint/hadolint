@@ -23,6 +23,13 @@ spec = do
     it "not ok with clean before install" $ do
       ruleCatches "DL3060" "RUN yarn cache clean && yarn install foo"
 
+    it "looks at the last clean" $ do
+      ruleCatchesNot "DL3060" "RUN yarn cache clean && yarn install && yarn cache clean"
+      ruleCatchesNot "DL3060" "RUN yarn install && yarn cache clean && yarn install && yarn cache clean"
+      ruleCatches "DL3060" "RUN yarn install && yarn cache clean && yarn install"
+      onBuildRuleCatchesNot "DL3060" "RUN yarn cache clean && yarn install && yarn cache clean"
+      onBuildRuleCatches "DL3060" "RUN yarn install && yarn cache clean && yarn install"
+
     it "ok with clean before install on a Yarn cache mount" $ do
       let line = "RUN --mount=type=cache,target=/root/.cache/yarn yarn cache clean && yarn install"
       ruleCatchesNot "DL3060" line

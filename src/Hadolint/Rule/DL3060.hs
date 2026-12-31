@@ -31,12 +31,8 @@ dl3060 = veryCustomRule check (emptyState Empty) markFailures
       st |> modify (rememberStage line from)
     check line st (Run (RunArgs args flags))
       | hasYarnCacheMount flags = st
-      | foldArguments (Shell.anyCommands yarnInstall) args
-          && ( foldArguments (Shell.noCommands yarnCacheClean) args
-                 || foldArguments isCleanBeforeInstall args
-             ) =
-        st |> modify (rememberLine line)
-      | otherwise = st
+      | foldArguments (Shell.isCleanedUp yarnInstall yarnCacheClean) args = st
+      | otherwise = st |> modify (rememberLine line)
     check _ st _ = st
 
     -- Produce failures from the final state Acc
@@ -77,14 +73,6 @@ yarnInstall = Shell.cmdHasArgs "yarn" ["install"]
 
 yarnCacheClean :: Shell.Command -> Bool
 yarnCacheClean = Shell.cmdHasAllArgs "yarn" ["cache", "clean"]
-
-isCleanBeforeInstall :: Shell.ParsedShell -> Bool
-isCleanBeforeInstall args =
-  case ( Shell.findCommandIndex yarnCacheClean args,
-         Shell.findCommandIndex yarnInstall args
-       ) of
-    (Just cleanIdx, Just installIdx) -> cleanIdx < installIdx
-    _ -> False
 
 -- | This is needed as placeholder when no FROM statement has yet been
 -- encountered.

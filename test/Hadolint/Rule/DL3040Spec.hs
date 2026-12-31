@@ -45,6 +45,13 @@ spec = do
       onBuildRuleCatches "DL3040" "RUN rm -rf /var/cache/libdnf5 && dnf in -y mariadb-10.4"
       onBuildRuleCatches "DL3040" "RUN rm -rf /var/cache/libdnf5 && microdnf install -y mariadb-10.4"
 
+    it "looks at the last clean" $ do
+      ruleCatchesNot "DL3040" "RUN dnf clean all && dnf install -y foo && dnf clean all"
+      ruleCatchesNot "DL3040" "RUN dnf install -y foo && dnf clean all && dnf install -y bar && dnf clean all"
+      ruleCatches "DL3040" "RUN dnf install -y foo && dnf clean all && dnf install -y bar"
+      onBuildRuleCatchesNot "DL3040" "RUN dnf clean all && dnf install -y foo && dnf clean all"
+      onBuildRuleCatches "DL3040" "RUN dnf install -y foo && dnf clean all && dnf install -y bar"
+
     it "ok with cache mount at /var/cache/yum" $ do
       ruleCatchesNot "DL3040" "RUN --mount=type=cache,target=/var/cache/libdnf5 dnf install -y mariadb-10.4"
       ruleCatchesNot "DL3040" "RUN --mount=type=cache,target=/var/cache/libdnf5 dnf in -y mariadb-10.4"
