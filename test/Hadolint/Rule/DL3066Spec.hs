@@ -79,3 +79,19 @@ spec = do
       ruleCatches rule "FROM scratch\nARG APP_UID\nUSER \"$APP_UID_OTHER\""
     it "not ok: unbraced UID variable extends an ENV name" $
       ruleCatches rule "FROM scratch\nENV APP_UID=1000\nUSER $APP_UID2"
+    it "not ok: a declared group does not make the user numeric" $ do
+      ruleCatches rule "FROM scratch\nARG APP_GID\nUSER app:${APP_GID}"
+      ruleCatches rule "FROM scratch\nARG APP_GID\nUSER $OTHER_UID:$APP_GID"
+    it "ok: a declared or numeric UID with a group" $ do
+      ruleCatchesNot rule "FROM scratch\nARG APP_UID\nUSER ${APP_UID}:staff"
+      ruleCatchesNot rule "FROM scratch\nARG APP_GID\nUSER 1000:${APP_GID}"
+    it "not ok: empty UID before a group" $
+      ruleCatches rule "FROM scratch\nUSER :staff"
+    it "not ok: the UID default belongs to an unrelated stage" $
+      ruleCatches rule "FROM alpine:3 AS build\nARG APP_UID=1000\nFROM alpine:3\nUSER ${APP_UID:-app}"
+    it "ok: a declared UID inside an unresolved default" $
+      ruleCatchesNot rule "FROM scratch\nARG DEFAULT_UID\nUSER ${APP_UID:-${DEFAULT_UID}}:staff"
+    it "not ok: a declared group after an unresolved default" $
+      ruleCatches rule "FROM scratch\nARG APP_GID\nUSER ${APP_UID:-app}:${APP_GID}"
+    it "ok: a quoted brace does not cut off a declared UID" $
+      ruleCatchesNot rule "FROM scratch\nARG APP_UID\nUSER ${UNSET:+\"}:\"}${APP_UID}:staff"

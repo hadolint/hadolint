@@ -10,6 +10,7 @@ module Hadolint.Variables
     initial,
     step,
     expand,
+    beforeColon,
     isNameChar,
   )
 where
@@ -289,6 +290,21 @@ takeName txt =
       | isDigit c -> Text.span isDigit txt
       | c `elem` ['$', '@', '*', '#', '?', '-', '!'] -> Text.splitAt 1 txt
     _ -> Text.span isNameChar txt
+
+-- | Skip colons inside unresolved references, e.g. ${USER:-${UID}}:staff.
+-- Keep the rest intact if quotes or escapes make the closing brace ambiguous.
+beforeColon :: Text -> Text
+beforeColon = Text.concat . go
+  where
+    go txt
+      | ":" `Text.isInfixOf` prefix = [Text.takeWhile (/= ':') prefix]
+      | Just body <- Text.stripPrefix "${" ref,
+        Just (inner, rest) <- closingBrace defaultEsc body,
+        not (Text.any (`elem` [defaultEsc, '`', '\'', '"']) inner) =
+          prefix : "${" : inner : "}" : go rest
+      | otherwise = [txt]
+      where
+        (prefix, ref) = Text.breakOn "${" txt
 
 closingBrace :: Char -> Text -> Maybe (Text, Text)
 closingBrace esc txt = go (0 :: Int) 0

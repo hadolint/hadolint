@@ -6,6 +6,7 @@ import Data.Sequence qualified as Seq
 import Data.Set qualified as Set
 import Data.Text qualified as Text
 import Hadolint.Rule
+import Hadolint.Variables (beforeColon)
 import Language.Docker.Syntax
 
 data Acc
@@ -26,9 +27,11 @@ rule = veryCustomRule check (emptyState Empty) mark
 
     check line st (From _) = st |> modify forgetStage |> modify (rememberStage line)
     check line st (User u)
-      | Text.all Char.isDigit $ getUid u = st |> modify forgetStage
-      | uidIsDefinedArg (state st) u = st |> modify forgetStage
+      | not (Text.null uid) && Text.all Char.isDigit uid = st |> modify forgetStage
+      | uidIsDefinedArg (state st) uid = st |> modify forgetStage
       | otherwise = st |> modify (rememberLine line)
+      where
+        uid = beforeColon u
     check _ st (Arg arg _) = st |> modify (registerArg arg)
     check _ st (Env pairs) = st |> modify (\acc -> foldr (registerArg . fst) acc pairs)
     check _ st _ = st
@@ -50,14 +53,6 @@ forgetStage (Acc stage lines args) = Acc stage (lines |> Map.delete stage) args
 rememberLine :: Linenumber -> Acc -> Acc
 rememberLine line Empty = Acc 0 (Map.singleton 0 line) Set.empty
 rememberLine line (Acc stage lines args) = Acc stage (lines |> Map.insert stage line) args
-
-getUid :: Text.Text -> Text.Text
-getUid t
-  | ":" `Text.isInfixOf` t = u (Text.splitOn ":" t)
-  | otherwise = t
-  where
-    u [] = ""
-    u (h : _) = h
 
 uidIsDefinedArg :: Acc -> Text.Text -> Bool
 uidIsDefinedArg Empty _ = False
