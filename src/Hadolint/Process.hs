@@ -117,7 +117,7 @@ run config dockerfile = Seq.filter shouldKeep failed
 
     stageIgnores :: Int -> Set.Set RuleCode
     stageIgnores line = do
-      let ls = 0 : [x | x <- SMap.keys stageIgnored, x < line]
+      let ls = 0 : [x | x <- SMap.keys stageIgnored, x <= line]
       case SMap.lookup (last ls) stageIgnored of
         Just set -> set
         _ -> Set.empty
