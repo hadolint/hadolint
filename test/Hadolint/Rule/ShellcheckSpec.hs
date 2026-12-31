@@ -74,6 +74,25 @@ spec = do
             assertChecks dockerFile passesShellcheck
             assertOnBuildChecks dockerFile failsShellcheck
 
+    it "Complains on an unquoted ARG without a default" $ do
+      ruleCatches "SC2086" "FROM debian\nARG foo\nRUN echo $foo"
+      ruleCatches "SC2086" "FROM debian AS base\nARG foo\nFROM base\nRUN echo $foo"
+
+    it "Does not complain on a quoted ARG without a default" $
+      assertChecks "FROM debian\nARG foo\nRUN echo \"$foo\"" passesShellcheck
+
+    it "Does not complain on an unquoted variable with a value" $ do
+      assertChecks "FROM debian\nARG foo=bar\nRUN echo $foo" passesShellcheck
+      assertChecks "FROM debian\nENV foo=bar\nARG foo\nRUN echo $foo" passesShellcheck
+      assertChecks "FROM debian\nARG foo\nENV foo=bar\nRUN echo $foo" passesShellcheck
+      assertChecks "FROM debian\nARG foo\nRUN foo=bar && echo $foo" passesShellcheck
+
+    it "Does not complain on an unquoted ARG with a global default" $
+      assertChecks "ARG foo=bar\nFROM debian\nARG foo\nRUN echo $foo" passesShellcheck
+
+    it "Does not complain on an unquoted ARG that the builder sets" $
+      assertChecks "FROM debian\nARG TARGETARCH\nRUN echo $TARGETARCH" passesShellcheck
+
     it "Does not complain on ENV names containing a variable" $
       let dockerFile =
             Text.unlines
