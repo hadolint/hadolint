@@ -102,6 +102,21 @@ spec = do
             ruleCatchesNot "DL3012" $ Text.unlines dockerfile
             ruleCatchesNot "DL3011" $ Text.unlines dockerfile
 
+    it "ignore a rule on the FROM instruction of the stage" $
+      let dockerfile =
+            [ "# hadolint stage ignore=DL3006",
+              "FROM ubuntu"
+            ]
+       in ruleCatchesNot "DL3006" $ Text.unlines dockerfile
+
+    it "catch a rule on the FROM instruction after an ignoring stage" $
+      let dockerfile =
+            [ "# hadolint stage ignore=DL3006",
+              "FROM ubuntu:24.04",
+              "FROM debian"
+            ]
+       in ruleCatches "DL3006" $ Text.unlines dockerfile
+
   describe "Rules can be ignored globally with global ignore pragma" $ do
 
     it "ignores single rule" $
