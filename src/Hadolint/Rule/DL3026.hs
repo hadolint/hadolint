@@ -1,5 +1,6 @@
 module Hadolint.Rule.DL3026 (rule) where
 
+import Data.Char (isDigit)
 import Data.List qualified as List
 import Data.Maybe qualified as Maybe
 import Data.Set qualified as Set
@@ -29,11 +30,10 @@ rule allowed = customRule check (emptyState Set.empty)
        in if doCheck (state st) image
             then newState
             else newState |> addFail CheckFailure {..}
-    check line st (Copy _ (CopyFlags _ _ _ _ (CopySource src) _)) =
-      let img = fromString (Data.Text.unpack src)
-       in if doCheck (state st) img
-            then st
-            else st |> addFail CheckFailure {..}
+    check line st (Copy _ (CopyFlags _ _ _ _ (CopySource src) _))
+      | Text.all isDigit src = st -- the number of a stage, not an image
+      | doCheck (state st) (fromString (Data.Text.unpack src)) = st
+      | otherwise = st |> addFail CheckFailure {..}
     check line st (Run (RunArgs _ (RunFlags m _ _))) =
       if null $ Set.filter (not . checkMount st) m
         then st
