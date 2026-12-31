@@ -503,7 +503,8 @@ for an `ARG` without a default, for the environment of a base image and for
 `TARGETARCH` and the other values that the builder sets. Variables in `ONBUILD` are not replaced either.
 
 In a `RUN` instruction, only the rules of `hadolint` itself see the values.
-ShellCheck gets the script as you wrote it.
+ShellCheck gets the script as you wrote it. It reports an `ARG` without a default
+that is used without quotes (SC2086), because its value could contain spaces.
 
 ## Integrations
 

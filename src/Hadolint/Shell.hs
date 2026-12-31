@@ -8,7 +8,7 @@ import Data.Maybe (fromMaybe, isNothing, mapMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
-import Hadolint.Variables (Variables, expand, isNameChar)
+import Hadolint.Variables (Value (..), Variables, expand, isNameChar)
 import ShellCheck.AST
   ( Id (..),
     Token (..),
@@ -55,7 +55,9 @@ data Command = Command
 data ParsedShell = ParsedShell
   { original :: Text.Text,
     parsed :: ParseResult,
-    presentCommands :: [Command]
+    presentCommands :: [Command],
+    -- | Variables that are declared with @ARG@, but have no value
+    unsetVars :: Set.Set Text.Text
   }
 
 instance Show ParsedShell where
@@ -88,7 +90,7 @@ setShell :: Text.Text -> ShellOpts -> ShellOpts
 setShell s (ShellOpts _ v) = ShellOpts s v
 
 shellcheck :: ShellOpts -> ParsedShell -> [PositionedComment]
-shellcheck (ShellOpts sh env) (ParsedShell txt _ _) =
+shellcheck (ShellOpts sh env) ParsedShell {original = txt, unsetVars} =
   if any (`Text.isInfixOf` shell) nonPosixShells || hasUnsupportedShebang txt
     then [] -- Do no run for non-posix shells i.e. powershell, cmd.exe
     else runShellCheck
@@ -128,7 +130,12 @@ shellcheck (ShellOpts sh env) (ParsedShell txt _ _) =
     isShell command = shellBasename command `elem` ["bash", "sh", "dash", "ash", "ksh"]
     -- Docker accepts names that a shell does not, e.g. `ENV ARCH_${TARGETARCH}=x`.
     -- Exporting those would make ShellCheck complain about this generated line.
-    printVars = Text.unlines . Set.toList $ Set.map (\v -> "export " <> v <> "=1") shellVars
+    printVars = Text.unlines . Set.toList $ Set.map exportVar shellVars
+    -- Without a value, ShellCheck knows that a variable exists, but not that it
+    -- is safe to use without quotes.
+    exportVar v
+      | v `Set.member` unsetVars = "export " <> v
+      | otherwise = "export " <> v <> "=1"
     shellVars = Set.filter (ShellCheck.ASTLib.isVariableName . Text.unpack) env
 
 nonPosixShells :: [Text.Text]
@@ -203,7 +210,7 @@ pipefailShells = ["bash", "zsh", "ash", "ksh"]
 -- an interpreter (which runs under the image shell), does not count, so
 -- @set -o pipefail@ there still warns.
 heredocSetsPipefail :: ParsedShell -> Bool
-heredocSetsPipefail (ParsedShell txt _ _) =
+heredocSetsPipefail ParsedShell {original = txt} =
   case heredocShell txt of
     Just (shell, body)
       | shell `elem` pipefailShells -> setsPipefailBeforePipe body
@@ -305,7 +312,13 @@ parseShell = parseShellWith Map.empty
 -- | The arguments of the commands are given with the known variables expanded.
 -- ShellCheck still gets the script as it was written.
 parseShellWith :: Variables -> Text.Text -> ParsedShell
-parseShellWith vars txt = ParsedShell {original = txt, parsed = parsedResult, presentCommands = commands}
+parseShellWith vars txt =
+  ParsedShell
+    { original = txt,
+      parsed = parsedResult,
+      presentCommands = commands,
+      unsetVars = Map.keysSet (Map.filter (== Unset) vars)
+    }
   where
     parsedResult =
       runIdentity $
@@ -352,7 +365,7 @@ tokensWithin extractor = execWriter . ShellCheck.AST.doAnalysis extract
         Just t -> tell [t]
 
 findPipes :: ParsedShell -> [Token]
-findPipes (ParsedShell _ ast _) = extractTokensWith pipesExtractor ast
+findPipes ParsedShell {parsed = ast} = extractTokensWith pipesExtractor ast
   where
     pipesExtractor pipe@T_Pipe {} = Just pipe
     pipesExtractor _ = Nothing
