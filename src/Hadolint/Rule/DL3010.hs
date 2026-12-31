@@ -1,5 +1,6 @@
 module Hadolint.Rule.DL3010 (rule) where
 
+import Data.Char (isAlpha)
 import Data.Foldable (toList)
 import Data.Function ((&))
 import Data.List.NonEmpty (NonEmpty)
@@ -62,11 +63,23 @@ getExtractedArchives archives shell =
 
 isTarExtractCommand :: Shell.Command -> Bool
 isTarExtractCommand cmd@(Shell.Command name _ _) =
-  name == "tar" && (any longExtractFlags args || any shortExtractFlags args)
+  name == "tar" && (traditional args || any extracts args)
   where
-    longExtractFlags f = f `elem` ["--extract", "--get"]
-    shortExtractFlags f = "-" `Text.isPrefixOf` f && "x" `Text.isInfixOf` f
     args = Shell.getArgs cmd
+
+    -- Only the first argument can be a traditional option group (tar xzf).
+    traditional (flags : _) = Text.any (== 'x') (Text.takeWhile isAlpha flags)
+    traditional [] = False
+
+    extracts flag
+      -- Keep unambiguous prefixes of --extract without matching --exclude.
+      | "--ext" `Text.isPrefixOf` flag = flag `Text.isPrefixOf` "--extract"
+      | "--" `Text.isPrefixOf` flag = flag == "--get"
+      | Just flags <- Text.stripPrefix "-" flag =
+          -- Stop before an attached value such as the path in -C/tmp/x.
+          let opts = Text.takeWhile (`notElem` ("bCfFgHIKLNTVX" :: String)) flags
+           in Text.any (== 'x') (if Text.all isAlpha opts then opts else flags)
+      | otherwise = False
 
 isUnzipCommand :: Shell.Command -> Bool
 isUnzipCommand (Shell.Command name _ _) =
