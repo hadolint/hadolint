@@ -51,6 +51,9 @@ rule = customRule check (emptyState (Acc False Nothing posixShell posixShell Map
                   pipefail = foldArguments hasPipefailOption args
                 }
           )
+    check line st (Run (RunArgs (ArgumentsList args) _))
+      | Shell.execFormNeedsPipefail args = st |> addFail CheckFailure {..}
+      | otherwise = st
     check line st (Run (RunArgs args _))
       | pipesAreSafe (shell (state st)) = st
       | foldArguments Shell.hasPipes args
