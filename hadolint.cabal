@@ -253,6 +253,7 @@ test-suite hadolint-unit-tests
     Hadolint.Config.ConfigurationSpec
     Hadolint.Config.EnvironmentSpec
     Hadolint.Config.SpecHook
+    Hadolint.Formatter.EncodingSpec
     Hadolint.Formatter.GnuSpec
     Hadolint.Formatter.JUnitSpec
     Hadolint.Formatter.ParseErrorSpec
@@ -369,6 +370,7 @@ test-suite hadolint-unit-tests
     , bytestring
     , containers
     , data-default
+    , directory
     , fast-xml
     , foldl
     , hadolint
