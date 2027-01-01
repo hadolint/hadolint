@@ -4,7 +4,7 @@ import Control.Monad.Writer (Writer, execWriter, tell)
 import Data.Functor.Identity (runIdentity)
 import Data.List (find, findIndex, isInfixOf)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe, isNothing, mapMaybe)
+import Data.Maybe (fromMaybe, isNothing, listToMaybe, mapMaybe)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as Text
@@ -208,6 +208,27 @@ heredocSetsPipefail (ParsedShell txt _ _) =
     Just (shell, body)
       | shell `elem` pipefailShells -> setsPipefailBeforePipe body
     _ -> False
+
+-- | Whether a RUN in the exec form has a pipe in a shell that it starts
+-- without @pipefail@, e.g. @RUN ["/bin/bash", "-c", "a | b"]@. Docker does not
+-- run the exec form with the image SHELL, so only that shell can provide
+-- @pipefail@, with its own option or with @set@ before the first pipe.
+-- Without a shell, a @|@ is plain text, e.g. in @RUN ["grep", "-E", "a|b"]@.
+-- language-docker joins the arguments, so the script follows the options.
+execFormNeedsPipefail :: ParsedShell -> Bool
+execFormNeedsPipefail script =
+  case startedShell of
+    Just shell | hasPipes script -> shell `notElem` pipefailShells || noCommands setsPipefail script
+    _ -> False
+  where
+    startedShell = listToMaybe (presentCommands script) >>= \cmd -> findShell (name cmd : getArgs cmd)
+    -- The shell may be started by another program, e.g. @conda run@.
+    findShell (word : rest@(option : _))
+      | shellBasename word `elem` heredocShells, "-" `Text.isPrefixOf` option = Just (shellBasename word)
+      | otherwise = findShell rest
+    findShell _ = Nothing
+    setsPipefail cmd = hasFlag "o" cmd && or [i < firstPipe | CmdPart "pipefail" i <- arguments cmd]
+    firstPipe = minimum [i * 10000 | Id i <- map ShellCheck.AST.getId (findPipes script)]
 
 -- | Whether a script enables @pipefail@ with @set@ before its first
 -- pipeline. The @set@ must come first: a @set -o pipefail@ after a pipe

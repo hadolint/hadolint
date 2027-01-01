@@ -336,3 +336,60 @@ spec = do
               "EOF"
             ]
        in ruleCatches "DL4006" $ Text.unlines dockerFile
+    -- The SHELL does not run the exec form. This is the command that the Docker
+    -- documentation recommends for images in which /bin/sh has no pipefail.
+    it "don't warn on an exec form that sets pipefail in its script" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN [\"/bin/bash\", \"-c\", \"set -o pipefail && wget -O - https://some.site | wc -l > /number\"]"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on an exec form that starts a shell with pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN [\"/bin/bash\", \"-eo\", \"pipefail\", \"-c\", \"wget -O - https://some.site | wc -l > /number\"]"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on an exec form in which another program starts the shell" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN [\"conda\", \"run\", \"-n\", \"env\", \"/bin/bash\", \"-c\", \"cd /tmp && set -euo pipefail; wget -O - https://some.site | wc -l > /number\"]"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on an exec form without a shell" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN [\"grep\", \"-E\", \"bash|zsh\", \"/etc/shells\"]"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "don't warn on an exec form that starts a non posix shell" $
+      let dockerFile =
+            [ "FROM mcr.microsoft.com/windows/servercore:ltsc2022",
+              "RUN [\"powershell\", \"-Command\", \"Get-Item x | Remove-Item\"]"
+            ]
+       in ruleCatchesNot "DL4006" $ Text.unlines dockerFile
+    it "warn on an exec form that does not set pipefail" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN [\"/bin/bash\", \"-c\", \"wget -O - https://some.site | wc -l > /number\"]"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn on an exec form that sets pipefail after the pipe" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN [\"/bin/bash\", \"-c\", \"wget -O - https://some.site | wc -l > /number; set -o pipefail\"]"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn on an exec form that sets pipefail in plain sh" $
+      let dockerFile =
+            [ "FROM scratch",
+              "RUN [\"/bin/sh\", \"-c\", \"set -o pipefail && wget -O - https://some.site | wc -l > /number\"]"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
+    it "warn on an exec form without pipefail when only the SHELL sets it" $
+      let dockerFile =
+            [ "FROM scratch",
+              "SHELL [\"/bin/bash\", \"-o\", \"pipefail\", \"-c\"]",
+              "RUN [\"/bin/bash\", \"-c\", \"wget -O - https://some.site | wc -l > /number\"]"
+            ]
+       in ruleCatches "DL4006" $ Text.unlines dockerFile
