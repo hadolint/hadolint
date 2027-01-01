@@ -61,8 +61,18 @@ write paths formats nocolor filePathInReport allResults =
     -- duplicates, keeping distinct destinations and formats intact.
     ziplist = zipWithDef "-" TTY paths formats
     writePath ( p, f ) =
-      if p == "-" then hWrite stdout f nocolor filePathInReport allResults
-      else withFile p WriteMode (\h -> hWrite h f nocolor filePathInReport allResults)
+      if p == "-" then do
+        hGetEncoding stdout >>= mapM_ (setLenientEncoding stdout . show)
+        hWrite stdout f nocolor filePathInReport allResults
+      else withFile p WriteMode $ \h -> do
+        setLenientEncoding h "UTF-8"
+        hWrite h f nocolor filePathInReport allResults
+
+-- | Print a @?@ for a character that the encoding does not have. By default,
+-- such a character raises an exception and the rest of the report is lost.
+setLenientEncoding :: Handle -> String -> IO ()
+setLenientEncoding handle encoding =
+  mkTextEncoding (takeWhile (/= '/') encoding <> "//TRANSLIT") >>= hSetEncoding handle
 
 
 zipWithDef :: FilePath -> OutputFormat -> [FilePath] -> [OutputFormat] -> [(FilePath, OutputFormat)]
